@@ -8,7 +8,6 @@ package com.maptiler.maptilersdk.location
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Criteria
 import android.location.Location
 import android.location.LocationListener
@@ -20,7 +19,6 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
 import androidx.annotation.RequiresPermission
-import androidx.core.content.ContextCompat
 import com.maptiler.maptilersdk.logging.MTLogType
 import com.maptiler.maptilersdk.logging.MTLogger
 
@@ -54,12 +52,15 @@ interface MTLocationManagerDelegate {
  * Runtime permission requests must be handled by the app; use [hasLocationPermission] to check state.
  */
 class MTLocationManager(
-    private val context: Context,
+    context: Context,
     private val minTimeMs: Long = 1000L,
     private val minDistanceM: Float = 0f,
 ) {
+    // Application context avoids leaking an Activity passed by the caller.
+    private val context: Context = context.applicationContext ?: context
+
     private val locationManager: LocationManager =
-        context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        this.context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -85,7 +86,11 @@ class MTLocationManager(
             override fun onProviderDisabled(provider: String) { /* No-op */ }
         }
 
-    /** Starts the location updates. */
+    /**
+     * Starts the location updates.
+     *
+     * Calls [MTLocationManagerDelegate.didFailWithError] if permission is missing or no location provider is enabled.
+     */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     fun startLocationUpdates() {
         if (!hasLocationPermission()) {
@@ -96,17 +101,33 @@ class MTLocationManager(
 
         try {
             // Prefer GPS if fine permission is granted; also listen to network for quicker fixes.
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                requestUpdatesSafe(LocationManager.GPS_PROVIDER)
+            val providers =
+                updateProviders(
+                    hasFinePermission = context.hasFineLocationPermission(),
+                    isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER),
+                    isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER),
+                )
+
+            if (providers.isEmpty()) {
+                MTLogger.log(NO_PROVIDER_MESSAGE, MTLogType.WARNING)
+                mainHandler.post { delegate?.didFailWithError(IllegalStateException(NO_PROVIDER_MESSAGE)) }
+                return
             }
-            requestUpdatesSafe(LocationManager.NETWORK_PROVIDER)
+
+            providers.forEach { provider ->
+                locationManager.requestLocationUpdates(provider, minTimeMs, minDistanceM, listener, Looper.getMainLooper())
+            }
         } catch (e: Exception) {
             MTLogger.log("Failed to start location updates: ${e.message}", MTLogType.ERROR)
             mainHandler.post { delegate?.didFailWithError(e) }
         }
     }
 
-    /** Requests location only once and calls [MTLocationManagerDelegate.didUpdateLocation]. */
+    /**
+     * Requests location only once and calls [MTLocationManagerDelegate.didUpdateLocation].
+     *
+     * Calls [MTLocationManagerDelegate.didFailWithError] if permission is missing or no location provider is enabled.
+     */
     @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
     fun requestLocationOnce() {
         if (!hasLocationPermission()) {
@@ -119,13 +140,18 @@ class MTLocationManager(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // Prefer GPS if possible; fall back to network.
                 val provider =
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-                        PackageManager.PERMISSION_GRANTED
-                    ) {
-                        LocationManager.GPS_PROVIDER
-                    } else {
-                        LocationManager.NETWORK_PROVIDER
-                    }
+                    singleUpdateProvider(
+                        hasFinePermission = context.hasFineLocationPermission(),
+                        isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER),
+                        isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER),
+                    )
+
+                if (provider == null) {
+                    MTLogger.log(NO_PROVIDER_MESSAGE, MTLogType.WARNING)
+                    mainHandler.post { delegate?.didFailWithError(IllegalStateException(NO_PROVIDER_MESSAGE)) }
+                    return
+                }
+
                 val cancellation = CancellationSignal()
                 locationManager.getCurrentLocation(
                     provider,
@@ -184,20 +210,27 @@ class MTLocationManager(
     }
 
     /** Returns true if coarse or fine location permission is granted. */
-    fun hasLocationPermission(): Boolean {
-        val coarse =
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        val fine =
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        return coarse || fine
-    }
+    fun hasLocationPermission(): Boolean = context.hasLocationPermission()
 
-    @RequiresPermission(anyOf = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION])
-    private fun requestUpdatesSafe(provider: String) {
-        if (locationManager.isProviderEnabled(provider)) {
-            locationManager.requestLocationUpdates(provider, minTimeMs, minDistanceM, listener, Looper.getMainLooper())
-        }
+    internal companion object {
+        internal const val NO_PROVIDER_MESSAGE = "No location provider is enabled."
+
+        /** Providers to listen to for continuous updates, in order of preference. */
+        internal fun updateProviders(
+            hasFinePermission: Boolean,
+            isGpsEnabled: Boolean,
+            isNetworkEnabled: Boolean,
+        ): List<String> =
+            buildList {
+                if (hasFinePermission && isGpsEnabled) add(LocationManager.GPS_PROVIDER)
+                if (isNetworkEnabled) add(LocationManager.NETWORK_PROVIDER)
+            }
+
+        /** Provider for a single location request, or null if none is usable. */
+        internal fun singleUpdateProvider(
+            hasFinePermission: Boolean,
+            isGpsEnabled: Boolean,
+            isNetworkEnabled: Boolean,
+        ): String? = updateProviders(hasFinePermission, isGpsEnabled, isNetworkEnabled).firstOrNull()
     }
 }

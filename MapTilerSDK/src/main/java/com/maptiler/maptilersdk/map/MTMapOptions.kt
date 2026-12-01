@@ -347,6 +347,8 @@ class MTMapOptions {
 
     /**
      * Boolean indicating whether geolocate control is added directly to the map.
+     *
+     * Requires ACCESS_COARSE_LOCATION or ACCESS_FINE_LOCATION declared in the app manifest and granted at runtime.
      */
     @SerialName("geolocateControl")
     var geolocateControlIsVisible: Boolean? = false

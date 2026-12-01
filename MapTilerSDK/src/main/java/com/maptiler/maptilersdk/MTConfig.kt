@@ -17,7 +17,7 @@ object MTConfig {
     /**
      * SDK version
      */
-    const val VERSION = "2.6.0"
+    const val VERSION = "2.7.0"
 
     /**
      * Custom User-Agent string for the SDK
@@ -42,6 +42,7 @@ object MTConfig {
     /**
      * Boolean indicating whether caching is enabled.
      *
+     * Must be set before MTMapView is initialized.
      * Defaults to true.
      */
     var isCachingEnabled: Boolean = true
@@ -63,6 +64,7 @@ object MTConfig {
      * arise between the SDK and a specific version of a module. It consists of sending the SDK version,
      * API Key, MapTiler session ID, whether tile caching is enabled, whether a language is specified at initialization,
      * whether terrain is activated at initialization, and whether globe projection is activated at initialization.
+     * Must be set before MTMapView is initialized.
      * Defaults to true.
      * @see <https://docs.maptiler.com/guides/maps-apis/maps-platform/what-is-map-session-in-maptiler-cloud/>
      */

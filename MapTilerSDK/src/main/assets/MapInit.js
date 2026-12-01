@@ -61,10 +61,12 @@ window.createTransformRequestFn = function() {
     };
 };
 
-function initializeMap(apiKey, style, options, session, eventLevel, throttleMs, useEuEndpoints) {
+function initializeMap(apiKey, style, options, session, eventLevel, throttleMs, useEuEndpoints, caching, telemetry) {
     maptilersdk.config.apiKey = apiKey;
     maptilersdk.config.session = session;
     maptilersdk.config.useEuEndpoints = useEuEndpoints === true;
+    maptilersdk.config.caching = caching !== false;
+    maptilersdk.config.telemetry = telemetry !== false;
 
     if (options && options.transformRequestRules) {
         window.transformRequestRules = options.transformRequestRules;

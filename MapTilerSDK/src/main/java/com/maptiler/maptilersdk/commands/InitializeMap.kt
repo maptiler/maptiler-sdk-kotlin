@@ -23,6 +23,8 @@ internal data class InitializeMap(
     val styleVariant: MTMapStyleVariant?,
     val isSessionLogicEnabled: Any?,
     val useEuEndpoints: Boolean = false,
+    val isCachingEnabled: Boolean = true,
+    val isTelemetryEnabled: Boolean = true,
 ) : MTCommand {
     override val isPrimitiveReturnType: Boolean = false
 
@@ -61,7 +63,11 @@ internal data class InitializeMap(
         val prewarmCall = if (options?.prewarm == true) "${MTBridge.SDK_OBJECT}.prewarm(); " else ""
         val initCall =
             "initializeMap('$apiKey', $styleString, $optionsString, $isSessionLogicEnabled, " +
-                "'$eventLevel', $throttleMs, $useEuEndpoints);"
+                "'$eventLevel', $throttleMs, $useEuEndpoints, $isCachingEnabled, $isTelemetryEnabled);"
+        if (!isTelemetryEnabled) {
+            return "$prewarmCall$initCall"
+        }
+
         val telemetry =
             "if (typeof map !== 'undefined' && map.telemetry) { " +
                 "map.telemetry.registerModule('maptiler-sdk-android', '${MTConfig.VERSION}'); " +

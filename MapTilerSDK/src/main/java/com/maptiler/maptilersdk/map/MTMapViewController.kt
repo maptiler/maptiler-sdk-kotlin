@@ -252,6 +252,8 @@ class MTMapViewController(
                 currentStyle.styleVariant,
                 isSessionLogicEnabled,
                 MTConfig.useEuEndpoints,
+                MTConfig.isCachingEnabled,
+                MTConfig.isTelemetryEnabled,
             ),
         )
 
