@@ -426,6 +426,17 @@ class MTMapViewController(
         bridge?.execute(command)
 
     fun destroy() {
+        try {
+            webViewExecutor?.getAttachableWebView()?.evaluateJavascript(
+                com.maptiler.maptilersdk.commands.misc.Remove().toJS(),
+                null,
+            )
+        } catch (e: Exception) {
+            com.maptiler.maptilersdk.logging.MTLogger.log(
+                "Failed to evaluate remove command: ${e.message}",
+                com.maptiler.maptilersdk.logging.MTLogType.WARNING,
+            )
+        }
         webViewExecutor?.destroy()
     }
 
