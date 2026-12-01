@@ -10,7 +10,6 @@ import android.content.Context
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
-import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -105,7 +104,7 @@ internal class WebViewExecutor(
 
                     isVerticalScrollBarEnabled = false
 
-                    webChromeClient = WebChromeClient()
+                    webChromeClient = MTWebChromeClient(context)
                     webViewClient =
                         object : WebViewClient() {
                             override fun onPageFinished(
@@ -158,7 +157,7 @@ internal class WebViewExecutor(
         webView.settings.mediaPlaybackRequiresUserGesture = false
         webView.settings.userAgentString = "${webView.settings.userAgentString} ${MTConfig.customUserAgent}"
         // Ensure our clients are attached so navigation callbacks work consistently.
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = MTWebChromeClient(context)
         webView.webViewClient =
             object : WebViewClient() {
                 override fun onPageFinished(
