@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -27,7 +28,8 @@ import androidx.compose.ui.unit.dp
 @Suppress("FunctionName")
 @Composable
 fun LocationControl(
-    onLocate: () -> Unit,
+    isTracking: Boolean,
+    onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val width = 50.dp
@@ -36,7 +38,7 @@ fun LocationControl(
     val shadowShape = RoundedCornerShape(30.dp)
 
     Button(
-        onClick = onLocate,
+        onClick = onToggle,
         modifier =
             modifier
                 .shadow(elevation = shadowElevation, shape = shadowShape)
@@ -51,7 +53,10 @@ fun LocationControl(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.LocationOn, contentDescription = "Locate Me")
+            Icon(
+                if (isTracking) Icons.Filled.LocationOn else Icons.Outlined.LocationOn,
+                contentDescription = "My Location",
+            )
         }
     }
 }

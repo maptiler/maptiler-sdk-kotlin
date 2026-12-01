@@ -72,6 +72,7 @@ fun HomeScreen(
     val mapController = remember(context) { MapController(context) }
     val locationManager = remember(context) { MTLocationManager(context) }
     val userMarker: MutableState<MTMarker?> = remember { mutableStateOf(null) }
+    val isTrackingLocation = remember { mutableStateOf(false) }
     val isTerrainEnabled = remember { mutableStateOf(false) }
     val isGlobeEnabled = remember { mutableStateOf(false) }
     val isLegendVisible = remember { mutableStateOf(false) }
@@ -98,6 +99,7 @@ fun HomeScreen(
                 (grants[android.Manifest.permission.ACCESS_FINE_LOCATION] == true) ||
                     (grants[android.Manifest.permission.ACCESS_COARSE_LOCATION] == true)
             if (granted) {
+                isTrackingLocation.value = true
                 locationManager.startLocationUpdates()
             } else {
                 Log.w("Demo App", "Location permission denied by user")
@@ -305,8 +307,16 @@ fun HomeScreen(
             )
 
             LocationControl(
-                onLocate = {
-                    if (locationManager.hasLocationPermission()) {
+                isTracking = isTrackingLocation.value,
+                onToggle = {
+                    if (isTrackingLocation.value) {
+                        // Stop tracking; the next start recenters on the first update
+                        isTrackingLocation.value = false
+                        locationManager.stopLocationUpdates()
+                        userMarker.value?.let { mapController.controller.style?.removeMarker(it) }
+                        userMarker.value = null
+                    } else if (locationManager.hasLocationPermission()) {
+                        isTrackingLocation.value = true
                         locationManager.startLocationUpdates()
                     } else {
                         permissionLauncher.launch(
