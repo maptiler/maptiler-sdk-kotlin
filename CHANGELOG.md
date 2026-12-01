@@ -1,6 +1,13 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2.7.0](https://github.com/maptiler/maptiler-sdk-kotlin/releases/tag/2.7.0)
+Released on 2026-12-01.
+### Added
+- Geolocation and location tracking updated to use proper client.
+### Fixed
+- Telemetry flag in config is now properly propagated.
+
 ## [2.6.0](https://github.com/maptiler/maptiler-sdk-kotlin/releases/tag/2.6.0)
 Released on 2026-11-23.
 ### Added
