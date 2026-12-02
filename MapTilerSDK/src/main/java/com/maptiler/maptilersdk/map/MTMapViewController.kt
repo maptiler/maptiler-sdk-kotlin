@@ -51,6 +51,7 @@ import com.maptiler.maptilersdk.commands.misc.MapOnLoadWithTerrainAsync
 import com.maptiler.maptilersdk.commands.misc.MapOnReadyAsync
 import com.maptiler.maptilersdk.commands.misc.Redraw
 import com.maptiler.maptilersdk.commands.misc.Repaint
+import com.maptiler.maptilersdk.commands.misc.Resize
 import com.maptiler.maptilersdk.commands.misc.TriggerRepaint
 import com.maptiler.maptilersdk.commands.style.SetSecondaryLanguage
 import com.maptiler.maptilersdk.events.EventProcessor
@@ -487,6 +488,16 @@ class MTMapViewController(
     fun redraw() {
         coroutineScope?.launch {
             bridge?.execute(Redraw())
+        }
+    }
+
+    /**
+     * Forces the canvas to match its container when the layout changes without a window resize event.
+     * Backed by map resize.
+     */
+    fun resize() {
+        coroutineScope?.launch {
+            bridge?.execute(Resize())
         }
     }
 
