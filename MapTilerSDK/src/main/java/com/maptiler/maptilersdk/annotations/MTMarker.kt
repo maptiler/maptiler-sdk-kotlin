@@ -226,6 +226,15 @@ class MTMarker(
     }
 
     /**
+     * Adds the marker to the map.
+     *
+     * @param mapViewController Controller to add the marker to.
+     */
+    fun addTo(mapViewController: MTMapViewController) {
+        mapViewController.style?.addMarker(this)
+    }
+
+    /**
      * Removes the marker from the map.
      */
     fun remove(mapViewController: MTMapViewController) {
