@@ -41,10 +41,18 @@ import com.maptiler.maptilersdk.commands.style.EnableGlobeProjection
 import com.maptiler.maptilersdk.commands.style.EnableHalo
 import com.maptiler.maptilersdk.commands.style.EnableMercatorProjection
 import com.maptiler.maptilersdk.commands.style.EnableTerrain
+import com.maptiler.maptilersdk.commands.style.GetDescriptionForReferenceStyle
+import com.maptiler.maptilersdk.commands.style.GetDescriptionForStyleVariant
+import com.maptiler.maptilersdk.commands.style.GetExpandedStyleURLForReferenceStyle
+import com.maptiler.maptilersdk.commands.style.GetExpandedStyleURLForStyleVariant
 import com.maptiler.maptilersdk.commands.style.GetFilter
+import com.maptiler.maptilersdk.commands.style.GetFullNameForReferenceStyle
+import com.maptiler.maptilersdk.commands.style.GetFullNameForStyleVariant
 import com.maptiler.maptilersdk.commands.style.GetGlyphs
 import com.maptiler.maptilersdk.commands.style.GetIdForReferenceStyle
 import com.maptiler.maptilersdk.commands.style.GetIdForStyleVariant
+import com.maptiler.maptilersdk.commands.style.GetImageURLForReferenceStyle
+import com.maptiler.maptilersdk.commands.style.GetImageURLForStyleVariant
 import com.maptiler.maptilersdk.commands.style.GetLayerProperty
 import com.maptiler.maptilersdk.commands.style.GetLayersOrder
 import com.maptiler.maptilersdk.commands.style.GetLight
@@ -58,6 +66,8 @@ import com.maptiler.maptilersdk.commands.style.GetStyle
 import com.maptiler.maptilersdk.commands.style.GetStyleLayers
 import com.maptiler.maptilersdk.commands.style.GetTerrain
 import com.maptiler.maptilersdk.commands.style.GetTerrainExaggeration
+import com.maptiler.maptilersdk.commands.style.GetTypeForReferenceStyle
+import com.maptiler.maptilersdk.commands.style.GetTypeForStyleVariant
 import com.maptiler.maptilersdk.commands.style.HasImage
 import com.maptiler.maptilersdk.commands.style.HasTerrain
 import com.maptiler.maptilersdk.commands.style.IsGlobeProjection
@@ -170,8 +180,11 @@ internal class StylableWorker(
         }
     }
 
-    suspend fun getIdForStyleVariant(variant: MTMapStyleVariant): String? {
-        val returnTypeValue = bridge.execute(GetIdForStyleVariant(variant))
+    suspend fun getIdForStyleVariant(
+        reference: MTMapReferenceStyle,
+        variant: MTMapStyleVariant,
+    ): String? {
+        val returnTypeValue = bridge.execute(GetIdForStyleVariant(reference, variant))
 
         return when (returnTypeValue) {
             is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
@@ -188,8 +201,116 @@ internal class StylableWorker(
         }
     }
 
-    suspend fun getNameForStyleVariant(variant: MTMapStyleVariant): String? {
-        val returnTypeValue = bridge.execute(GetNameForStyleVariant(variant))
+    suspend fun getDescriptionForReferenceStyle(reference: MTMapReferenceStyle): String? {
+        val returnTypeValue = bridge.execute(GetDescriptionForReferenceStyle(reference))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getDescriptionForStyleVariant(
+        reference: MTMapReferenceStyle,
+        variant: MTMapStyleVariant,
+    ): String? {
+        val returnTypeValue = bridge.execute(GetDescriptionForStyleVariant(reference, variant))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getFullNameForReferenceStyle(reference: MTMapReferenceStyle): String? {
+        val returnTypeValue = bridge.execute(GetFullNameForReferenceStyle(reference))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getFullNameForStyleVariant(
+        reference: MTMapReferenceStyle,
+        variant: MTMapStyleVariant,
+    ): String? {
+        val returnTypeValue = bridge.execute(GetFullNameForStyleVariant(reference, variant))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getImageURLForReferenceStyle(reference: MTMapReferenceStyle): String? {
+        val returnTypeValue = bridge.execute(GetImageURLForReferenceStyle(reference))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getImageURLForStyleVariant(
+        reference: MTMapReferenceStyle,
+        variant: MTMapStyleVariant,
+    ): String? {
+        val returnTypeValue = bridge.execute(GetImageURLForStyleVariant(reference, variant))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getExpandedStyleURLForReferenceStyle(reference: MTMapReferenceStyle): String? {
+        val returnTypeValue = bridge.execute(GetExpandedStyleURLForReferenceStyle(reference))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getExpandedStyleURLForStyleVariant(
+        reference: MTMapReferenceStyle,
+        variant: MTMapStyleVariant,
+    ): String? {
+        val returnTypeValue = bridge.execute(GetExpandedStyleURLForStyleVariant(reference, variant))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getTypeForReferenceStyle(reference: MTMapReferenceStyle): String? {
+        val returnTypeValue = bridge.execute(GetTypeForReferenceStyle(reference))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getTypeForStyleVariant(
+        reference: MTMapReferenceStyle,
+        variant: MTMapStyleVariant,
+    ): String? {
+        val returnTypeValue = bridge.execute(GetTypeForStyleVariant(reference, variant))
+
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')
+            else -> null
+        }
+    }
+
+    suspend fun getNameForStyleVariant(
+        reference: MTMapReferenceStyle,
+        variant: MTMapStyleVariant,
+    ): String? {
+        val returnTypeValue = bridge.execute(GetNameForStyleVariant(reference, variant))
 
         return when (returnTypeValue) {
             is MTBridgeReturnType.StringValue -> returnTypeValue.value.trim('"')

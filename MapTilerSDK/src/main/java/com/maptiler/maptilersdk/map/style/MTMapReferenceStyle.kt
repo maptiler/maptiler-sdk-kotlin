@@ -182,6 +182,12 @@ sealed class MTMapReferenceStyle {
                 )
         }
 
+    fun getDefaultVariant(): MTMapStyleVariant = MTMapStyleVariant.DEFAULT_VARIANT
+
+    fun hasVariant(variant: MTMapStyleVariant): Boolean = getVariants()?.contains(variant) == true
+
+    fun getVariant(variant: MTMapStyleVariant): MTMapStyleVariant? = if (hasVariant(variant)) variant else null
+
     fun isCustom(): Boolean = this is CUSTOM
 
     fun getName(): String =
