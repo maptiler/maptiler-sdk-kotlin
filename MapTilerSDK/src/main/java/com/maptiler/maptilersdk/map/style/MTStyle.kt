@@ -624,7 +624,8 @@ class MTStyle(
      *
      * @param variant Style variant.
      */
-    suspend fun getIdForStyleVariant(variant: MTMapStyleVariant): String? = stylableWorker.getIdForStyleVariant(variant)
+    suspend fun getIdForStyleVariant(variant: MTMapStyleVariant): String? =
+        stylableWorker.getIdForStyleVariant(this.referenceStyle, variant)
 
     /**
      * Returns display name for a given reference style.
@@ -638,7 +639,124 @@ class MTStyle(
      *
      * @param variant Style variant.
      */
-    suspend fun getNameForStyleVariant(variant: MTMapStyleVariant): String? = stylableWorker.getNameForStyleVariant(variant)
+    suspend fun getDescriptionForReferenceStyle(reference: MTMapReferenceStyle): String? =
+        stylableWorker.getDescriptionForReferenceStyle(reference)
+
+    suspend fun getDescriptionForStyleVariant(variant: MTMapStyleVariant): String? =
+        stylableWorker.getDescriptionForStyleVariant(
+            this.referenceStyle,
+            variant,
+        )
+
+    suspend fun getDescription(): String? =
+        if (styleVariant != null) {
+            getDescriptionForStyleVariant(
+                styleVariant!!,
+            )
+        } else {
+            getDescriptionForReferenceStyle(referenceStyle)
+        }
+
+    suspend fun getFullNameForReferenceStyle(reference: MTMapReferenceStyle): String? =
+        stylableWorker.getFullNameForReferenceStyle(
+            reference,
+        )
+
+    suspend fun getFullNameForStyleVariant(variant: MTMapStyleVariant): String? =
+        stylableWorker.getFullNameForStyleVariant(
+            this.referenceStyle,
+            variant,
+        )
+
+    suspend fun getFullName(): String? =
+        if (styleVariant != null) {
+            getFullNameForStyleVariant(
+                styleVariant!!,
+            )
+        } else {
+            getFullNameForReferenceStyle(referenceStyle)
+        }
+
+    suspend fun getImageURLForReferenceStyle(reference: MTMapReferenceStyle): String? =
+        stylableWorker.getImageURLForReferenceStyle(
+            reference,
+        )
+
+    suspend fun getImageURLForStyleVariant(variant: MTMapStyleVariant): String? =
+        stylableWorker.getImageURLForStyleVariant(
+            this.referenceStyle,
+            variant,
+        )
+
+    suspend fun getImageURL(): String? =
+        if (styleVariant != null) {
+            getImageURLForStyleVariant(
+                styleVariant!!,
+            )
+        } else {
+            getImageURLForReferenceStyle(referenceStyle)
+        }
+
+    suspend fun getExpandedStyleURLForReferenceStyle(reference: MTMapReferenceStyle): String? =
+        stylableWorker.getExpandedStyleURLForReferenceStyle(
+            reference,
+        )
+
+    suspend fun getExpandedStyleURLForStyleVariant(variant: MTMapStyleVariant): String? =
+        stylableWorker.getExpandedStyleURLForStyleVariant(
+            this.referenceStyle,
+            variant,
+        )
+
+    suspend fun getExpandedStyleURL(): String? =
+        if (styleVariant != null) {
+            getExpandedStyleURLForStyleVariant(
+                styleVariant!!,
+            )
+        } else {
+            getExpandedStyleURLForReferenceStyle(referenceStyle)
+        }
+
+    suspend fun getTypeForReferenceStyle(reference: MTMapReferenceStyle): String? = stylableWorker.getTypeForReferenceStyle(reference)
+
+    suspend fun getTypeForStyleVariant(variant: MTMapStyleVariant): String? =
+        stylableWorker.getTypeForStyleVariant(
+            this.referenceStyle,
+            variant,
+        )
+
+    suspend fun getType(): String? =
+        if (styleVariant != null) {
+            getTypeForStyleVariant(
+                styleVariant!!,
+            )
+        } else {
+            getTypeForReferenceStyle(referenceStyle)
+        }
+
+    suspend fun getId(): String? =
+        if (styleVariant != null) {
+            getIdForStyleVariant(
+                styleVariant!!,
+            )
+        } else {
+            getIdForReferenceStyle(referenceStyle)
+        }
+
+    suspend fun getName(): String? =
+        if (styleVariant != null) {
+            getNameForStyleVariant(
+                styleVariant!!,
+            )
+        } else {
+            getNameForReferenceStyle(referenceStyle)
+        }
+
+    suspend fun getNameForStyleVariant(variant: MTMapStyleVariant): String? =
+        stylableWorker.getNameForStyleVariant(
+            this.referenceStyle,
+            variant,
+        )
 
     /**
      * Sets the glyphs URL template.

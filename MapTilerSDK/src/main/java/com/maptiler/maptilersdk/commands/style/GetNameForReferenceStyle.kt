@@ -17,6 +17,6 @@ internal data class GetNameForReferenceStyle(
 
     override fun toJS(): String {
         val refName = referenceStyle.getName()
-        return "${MTBridge.SDK_OBJECT}.${MTBridge.STYLE_OBJECT}.getNameForReferenceStyle('$refName');"
+        return "${MTBridge.SDK_OBJECT}.${MTBridge.STYLE_OBJECT}['$refName'].getName();"
     }
 }
