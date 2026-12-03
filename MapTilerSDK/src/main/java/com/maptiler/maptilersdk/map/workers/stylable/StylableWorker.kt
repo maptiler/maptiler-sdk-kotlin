@@ -958,6 +958,47 @@ internal class StylableWorker(
         return json
     }
 
+    suspend fun getClusterExpansionZoom(
+        sourceId: String,
+        clusterId: Int,
+    ): Double? {
+        val returnTypeValue = bridge.execute(com.maptiler.maptilersdk.commands.style.GetClusterExpansionZoom(sourceId, clusterId))
+        return when (returnTypeValue) {
+            is MTBridgeReturnType.DoubleValue -> returnTypeValue.value
+            is MTBridgeReturnType.StringValue -> returnTypeValue.value.toDoubleOrNull()
+            else -> null
+        }
+    }
+
+    suspend fun getClusterChildren(
+        sourceId: String,
+        clusterId: Int,
+    ): String? {
+        val returnTypeValue = bridge.execute(com.maptiler.maptilersdk.commands.style.GetClusterChildren(sourceId, clusterId))
+        return (returnTypeValue as? MTBridgeReturnType.StringValue)?.value
+    }
+
+    suspend fun getClusterLeaves(
+        sourceId: String,
+        clusterId: Int,
+        limit: Int,
+        offset: Int,
+    ): String? {
+        val returnTypeValue = bridge.execute(com.maptiler.maptilersdk.commands.style.GetClusterLeaves(sourceId, clusterId, limit, offset))
+        return (returnTypeValue as? MTBridgeReturnType.StringValue)?.value
+    }
+
+    fun setClusterOptions(
+        sourceId: String,
+        cluster: Boolean,
+        clusterMaxZoom: Int,
+        clusterRadius: Int,
+    ) {
+        scope.launch {
+            bridge.execute(com.maptiler.maptilersdk.commands.style.SetClusterOptions(sourceId, cluster, clusterMaxZoom, clusterRadius))
+        }
+    }
+
     suspend fun getSprite(): String? {
         val returnTypeValue = bridge.execute(GetSprite())
         val json = (returnTypeValue as? MTBridgeReturnType.StringValue)?.value ?: return null

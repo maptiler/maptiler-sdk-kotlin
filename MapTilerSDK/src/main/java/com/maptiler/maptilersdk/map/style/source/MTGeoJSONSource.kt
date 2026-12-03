@@ -185,6 +185,69 @@ class MTGeoJSONSource : MTSource {
     suspend fun getSource(controller: MTMapViewController): String? {
         return controller.style?.getSource(this.identifier)
     }
+
+    /**
+     * Gets the zoom level at which the cluster expands.
+     *
+     * @param clusterId The value of the cluster's cluster_id property.
+     * @param controller MTMapViewController which holds the source.
+     */
+    suspend fun getClusterExpansionZoom(
+        clusterId: Int,
+        controller: MTMapViewController,
+    ): Double? {
+        return controller.style?.getClusterExpansionZoom(this.identifier, clusterId)
+    }
+
+    /**
+     * Gets the children of a cluster (on the next zoom level).
+     *
+     * @param clusterId The value of the cluster's cluster_id property.
+     * @param controller MTMapViewController which holds the source.
+     */
+    suspend fun getClusterChildren(
+        clusterId: Int,
+        controller: MTMapViewController,
+    ): String? {
+        return controller.style?.getClusterChildren(this.identifier, clusterId)
+    }
+
+    /**
+     * Gets original points that belong to the cluster.
+     *
+     * @param clusterId The value of the cluster's cluster_id property.
+     * @param limit The number of points to return.
+     * @param offset The amount of points to skip.
+     * @param controller MTMapViewController which holds the source.
+     */
+    suspend fun getClusterLeaves(
+        clusterId: Int,
+        limit: Int,
+        offset: Int,
+        controller: MTMapViewController,
+    ): String? {
+        return controller.style?.getClusterLeaves(this.identifier, clusterId, limit, offset)
+    }
+
+    /**
+     * Sets the options of the cluster.
+     *
+     * @param cluster If the data is a collection of point features, sets the points by radius into groups.
+     * @param clusterMaxZoom Max zoom on which to cluster points if clustering is enabled.
+     * @param clusterRadius Radius of each cluster if clustering is enabled.
+     * @param controller MTMapViewController which holds the source.
+     */
+    fun setClusterOptions(
+        cluster: Boolean,
+        clusterMaxZoom: Int,
+        clusterRadius: Int,
+        controller: MTMapViewController,
+    ) {
+        this.isCluster = cluster
+        this.clusterMaxZoom = clusterMaxZoom.toDouble()
+        this.clusterRadius = clusterRadius.toDouble()
+        controller.style?.setClusterOptions(this.identifier, cluster, clusterMaxZoom, clusterRadius)
+    }
 }
 
 object URLAsStringSerializer : KSerializer<URL> {
