@@ -528,6 +528,17 @@ class MTStyle(
     fun stopVideoSourceById(sourceId: String) = stylableWorker.stopVideoSourceById(sourceId)
 
     /**
+     * Seeks to a specific time in a video source by its identifier.
+     *
+     * @param sourceId Identifier of the video source to seek.
+     * @param seconds The time to seek to, in seconds.
+     */
+    fun seekVideoSourceById(
+        sourceId: String,
+        seconds: Double,
+    ) = stylableWorker.seekVideoSourceById(sourceId, seconds)
+
+    /**
      * Enables the globe projection visualization.
      */
     fun enableGlobeProjection() = stylableWorker.enableGlobeProjection()

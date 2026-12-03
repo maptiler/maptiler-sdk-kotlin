@@ -85,6 +85,7 @@ import com.maptiler.maptilersdk.commands.style.RemoveLayers
 import com.maptiler.maptilersdk.commands.style.RemoveSource
 import com.maptiler.maptilersdk.commands.style.RemoveSourceById
 import com.maptiler.maptilersdk.commands.style.RemoveSprite
+import com.maptiler.maptilersdk.commands.style.SeekVideoSourceById
 import com.maptiler.maptilersdk.commands.style.SetCoordinatesToImageSource
 import com.maptiler.maptilersdk.commands.style.SetCoordinatesToVideoSource
 import com.maptiler.maptilersdk.commands.style.SetDataToSource
@@ -865,6 +866,17 @@ internal class StylableWorker(
         scope.launch {
             bridge.execute(
                 StopVideoSourceById(sourceId),
+            )
+        }
+    }
+
+    fun seekVideoSourceById(
+        sourceId: String,
+        seconds: Double,
+    ) {
+        scope.launch {
+            bridge.execute(
+                SeekVideoSourceById(sourceId, seconds),
             )
         }
     }
