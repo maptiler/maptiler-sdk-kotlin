@@ -811,6 +811,45 @@ class MTStyle(
      */
     suspend fun getSource(id: String): String? = stylableWorker.getSource(id)
 
+    suspend fun getClusterExpansionZoom(
+        sourceId: String,
+        clusterId: Int,
+    ): Double? =
+        stylableWorker.getClusterExpansionZoom(
+            sourceId,
+            clusterId,
+        )
+
+    suspend fun getClusterChildren(
+        sourceId: String,
+        clusterId: Int,
+    ): String? = stylableWorker.getClusterChildren(sourceId, clusterId)
+
+    suspend fun getClusterLeaves(
+        sourceId: String,
+        clusterId: Int,
+        limit: Int,
+        offset: Int,
+    ): String? =
+        stylableWorker.getClusterLeaves(
+            sourceId,
+            clusterId,
+            limit,
+            offset,
+        )
+
+    fun setClusterOptions(
+        sourceId: String,
+        cluster: Boolean,
+        clusterMaxZoom: Int,
+        clusterRadius: Int,
+    ) = stylableWorker.setClusterOptions(
+        sourceId,
+        cluster,
+        clusterMaxZoom,
+        clusterRadius,
+    )
+
     /**
      * Returns the sprite JSON or URL.
      */
