@@ -58,4 +58,35 @@ class MTVideoSource(
     suspend fun getSource(controller: MTMapViewController): String? {
         return controller.style?.getSource(this.identifier)
     }
+
+    /**
+     * Starts playback for the video source.
+     *
+     * @param mapViewController Map controller that owns the style.
+     */
+    fun play(mapViewController: MTMapViewController) {
+        mapViewController.style?.playVideoSourceById(this.identifier)
+    }
+
+    /**
+     * Stops (pauses) playback for the video source.
+     *
+     * @param mapViewController Map controller that owns the style.
+     */
+    fun pause(mapViewController: MTMapViewController) {
+        mapViewController.style?.stopVideoSourceById(this.identifier)
+    }
+
+    /**
+     * Seeks to a specific time in the video.
+     *
+     * @param seconds The time to seek to, in seconds.
+     * @param mapViewController Map controller that owns the style.
+     */
+    fun seek(
+        seconds: Double,
+        mapViewController: MTMapViewController,
+    ) {
+        mapViewController.style?.seekVideoSourceById(this.identifier, seconds)
+    }
 }
