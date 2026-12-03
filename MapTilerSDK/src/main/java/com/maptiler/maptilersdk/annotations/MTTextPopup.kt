@@ -228,6 +228,18 @@ class MTTextPopup(
     }
 
     /**
+     * Enables or disables focusing the popup when it is opened.
+     */
+    fun setFocusAfterOpen(
+        focusAfterOpen: Boolean,
+        mapViewController: MTMapViewController,
+    ) {
+        this.focusAfterOpen = focusAfterOpen
+
+        mapViewController.setFocusAfterOpenToTextPopup(this, focusAfterOpen)
+    }
+
+    /**
      * Tracks the popup anchor to the pointer position.
      */
     fun trackPointer(mapViewController: MTMapViewController) {

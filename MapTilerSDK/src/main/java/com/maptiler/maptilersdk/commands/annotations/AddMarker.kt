@@ -63,6 +63,8 @@ internal data class AddMarker(
                     }
 
                 val closeButton = popup.closeButton?.let { ", closeButton: $it" } ?: ""
+                val closeOnClick = popup.closeOnClick?.let { ", closeOnClick: $it" } ?: ""
+                val closeOnMove = popup.closeOnMove?.let { ", closeOnMove: $it" } ?: ""
                 val focusAfterOpen = popup.focusAfterOpen?.let { ", focusAfterOpen: $it" } ?: ""
 
                 val textJson = JsonConfig.json.encodeToString(popup.text)
@@ -75,7 +77,7 @@ internal data class AddMarker(
                     }
 
                 """
-                const ${popup.identifier} = new maptilersdk.Popup({ offset: $offset$closeButton$focusAfterOpen });
+                const ${popup.identifier} = new maptilersdk.Popup({ offset: $offset$closeButton$closeOnClick$closeOnMove$focusAfterOpen });
 
                 // Attach open/close event forwarding for marker's popup
                 const handle${popup.identifier}Event = (eventName) => () => {
