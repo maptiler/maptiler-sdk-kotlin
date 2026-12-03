@@ -30,6 +30,7 @@ import com.maptiler.maptilersdk.commands.annotations.SetCloseOnClickToTextPopup
 import com.maptiler.maptilersdk.commands.annotations.SetCloseOnMoveToTextPopup
 import com.maptiler.maptilersdk.commands.annotations.SetCoordinatesToMarker
 import com.maptiler.maptilersdk.commands.annotations.SetCoordinatesToTextPopup
+import com.maptiler.maptilersdk.commands.annotations.SetFocusAfterOpenToTextPopup
 import com.maptiler.maptilersdk.commands.annotations.SetMarkerDraggable
 import com.maptiler.maptilersdk.commands.annotations.SetMarkerOffset
 import com.maptiler.maptilersdk.commands.annotations.SetMarkerRotation
@@ -997,6 +998,17 @@ class MTMapViewController(
         coroutineScope?.launch {
             bridge?.execute(
                 SetCloseOnMoveToTextPopup(popup, closeOnMove),
+            )
+        }
+    }
+
+    internal fun setFocusAfterOpenToTextPopup(
+        popup: MTTextPopup,
+        focusAfterOpen: Boolean,
+    ) {
+        coroutineScope?.launch {
+            bridge?.execute(
+                SetFocusAfterOpenToTextPopup(popup, focusAfterOpen),
             )
         }
     }
