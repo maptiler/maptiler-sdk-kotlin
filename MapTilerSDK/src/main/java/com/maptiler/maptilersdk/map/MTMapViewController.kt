@@ -765,6 +765,21 @@ class MTMapViewController(
     }
 
     /**
+     * Set the scale control's unit.
+     *
+     * @param unit Unit of the distance.
+     */
+    fun setScaleControlUnit(unit: MTScaleUnit) {
+        coroutineScope?.launch {
+            bridge?.execute(
+                com.maptiler.maptilersdk.commands.misc.SetScaleControlUnit(
+                    unit,
+                ),
+            )
+        }
+    }
+
+    /**
      * Adds the MapTiler navigation control to the map.
      *
      * @param position The position of the control.
