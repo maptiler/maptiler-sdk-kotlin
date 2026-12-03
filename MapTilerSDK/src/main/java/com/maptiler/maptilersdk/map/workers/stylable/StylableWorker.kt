@@ -788,6 +788,37 @@ internal class StylableWorker(
         }
     }
 
+    fun setGeoJSONSourceData(
+        data: String,
+        source: com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource,
+    ) {
+        scope.launch {
+            bridge.execute(
+                com.maptiler.maptilersdk.commands.style.SetGeoJSONSourceData(data, source),
+            )
+        }
+    }
+
+    suspend fun getGeoJSONSourceData(sourceId: String): String? {
+        val returnTypeValue = bridge.execute(com.maptiler.maptilersdk.commands.style.GetGeoJSONSourceData(sourceId))
+        return if (returnTypeValue is com.maptiler.maptilersdk.bridge.MTBridgeReturnType.StringValue) {
+            returnTypeValue.value
+        } else {
+            null
+        }
+    }
+
+    fun updateGeoJSONSourceData(
+        diff: com.maptiler.maptilersdk.map.style.source.MTGeoJSONSourceDiff,
+        source: com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource,
+    ) {
+        scope.launch {
+            bridge.execute(
+                com.maptiler.maptilersdk.commands.style.UpdateGeoJSONSourceData(diff, source),
+            )
+        }
+    }
+
     fun setCoordinatesToImageSource(
         coordinates: List<com.maptiler.maptilersdk.map.LngLat>,
         source: MTImageSource,

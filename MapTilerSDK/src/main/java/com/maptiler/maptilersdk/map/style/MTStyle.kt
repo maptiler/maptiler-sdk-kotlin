@@ -485,6 +485,18 @@ class MTStyle(
         source: MTSource,
     ) = stylableWorker.setDataToSource(data, source)
 
+    internal fun setGeoJSONSourceData(
+        data: String,
+        source: com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource,
+    ) = stylableWorker.setGeoJSONSourceData(data, source)
+
+    internal suspend fun getGeoJSONSourceData(sourceId: String): String? = stylableWorker.getGeoJSONSourceData(sourceId)
+
+    internal fun updateGeoJSONSourceData(
+        diff: com.maptiler.maptilersdk.map.style.source.MTGeoJSONSourceDiff,
+        source: com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource,
+    ) = stylableWorker.updateGeoJSONSourceData(diff, source)
+
     internal fun setCoordinatesToImageSource(
         coordinates: List<com.maptiler.maptilersdk.map.LngLat>,
         source: MTImageSource,

@@ -8,9 +8,16 @@ package com.maptiler.maptilersdk
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.commands.style.AddSource
+import com.maptiler.maptilersdk.commands.style.GetGeoJSONSourceData
+import com.maptiler.maptilersdk.commands.style.SetGeoJSONSourceData
+import com.maptiler.maptilersdk.commands.style.UpdateGeoJSONSourceData
+import com.maptiler.maptilersdk.map.style.source.MTGeoJSONFeatureDiff
 import com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource
+import com.maptiler.maptilersdk.map.style.source.MTGeoJSONSourceDiff
+import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertTrue
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
 import java.net.URL
 
@@ -54,5 +61,34 @@ class GeoJSONSourceTests {
         val js = AddSource(src).toJS()
 
         assertTrue(js.contains("\"data\":\"file:///sdcard/Download/data.geojson\""))
+    }
+
+    @Test fun setData_GeoJSON_ProducesCorrectJs() {
+        val src = MTGeoJSONSource("g-inline", "")
+        val data = """{"type":"FeatureCollection"}"""
+        val js = SetGeoJSONSourceData(data, src).toJS()
+        assertEquals("${MTBridge.MAP_OBJECT}.getSource('g-inline').setData({\"type\":\"FeatureCollection\"});", js)
+    }
+
+    @Test fun getData_GeoJSON_ProducesCorrectJs() {
+        val js = GetGeoJSONSourceData("g-inline").toJS()
+        assertEquals("${MTBridge.MAP_OBJECT}.getSource('g-inline').getData()", js)
+    }
+
+    @Test fun updateData_GeoJSON_ProducesCorrectJs() {
+        val src = MTGeoJSONSource("g-inline", "")
+        val diff =
+            MTGeoJSONSourceDiff(
+                remove = listOf(JsonPrimitive("feature-1")),
+                update =
+                    listOf(
+                        MTGeoJSONFeatureDiff(id = JsonPrimitive("feature-2"), removeAllProperties = true),
+                    ),
+            )
+        val js = UpdateGeoJSONSourceData(diff, src).toJS()
+        assertTrue(js.startsWith("${MTBridge.MAP_OBJECT}.getSource('g-inline').updateData("))
+        assertTrue(js.contains("\"remove\":[\"feature-1\"]"))
+        assertTrue(js.contains("\"id\":\"feature-2\""))
+        assertTrue(js.contains("\"removeAllProperties\":true"))
     }
 }

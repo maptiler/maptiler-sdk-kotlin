@@ -178,6 +178,44 @@ class MTGeoJSONSource : MTSource {
     }
 
     /**
+     * Sets the data of the source.
+     *
+     * Used for updating the source data.
+     *
+     * @param data GeoJSON string resource.
+     * @param mapViewController MTMapViewController which holds the source.
+     */
+    fun setData(
+        data: String,
+        mapViewController: MTMapViewController,
+    ) {
+        mapViewController.style?.setGeoJSONSourceData(data, this)
+    }
+
+    /**
+     * Returns the source actual GeoJSON data.
+     *
+     * @param mapViewController MTMapViewController which holds the source.
+     * @return a promise which resolves to the source's actual GeoJSON data
+     */
+    suspend fun getData(mapViewController: MTMapViewController): String? {
+        return mapViewController.style?.getGeoJSONSourceData(this.identifier)
+    }
+
+    /**
+     * Updates the source data on a best-effort basis.
+     *
+     * @param diff The changes that need to be applied.
+     * @param mapViewController MTMapViewController which holds the source.
+     */
+    fun updateData(
+        diff: MTGeoJSONSourceDiff,
+        mapViewController: MTMapViewController,
+    ) {
+        mapViewController.style?.updateGeoJSONSourceData(diff, this)
+    }
+
+    /**
      * Returns the source definition JSON.
      *
      * @param controller MTMapViewController which holds the source.
