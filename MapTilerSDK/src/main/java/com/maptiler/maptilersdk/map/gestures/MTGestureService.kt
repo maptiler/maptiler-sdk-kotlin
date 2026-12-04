@@ -12,6 +12,8 @@ import com.maptiler.maptilersdk.bridge.MTBridgeReturnType.DoubleValue
 import com.maptiler.maptilersdk.bridge.MTBridgeReturnType.StringValue
 import com.maptiler.maptilersdk.commands.gestures.IsDragPanActive
 import com.maptiler.maptilersdk.commands.gestures.IsDragPanEnabled
+import com.maptiler.maptilersdk.commands.gestures.IsPinchRotateAndZoomActive
+import com.maptiler.maptilersdk.commands.gestures.IsPinchRotateAndZoomEnabled
 import com.maptiler.maptilersdk.events.EventProcessor
 import com.maptiler.maptilersdk.map.MTMapViewController
 import com.maptiler.maptilersdk.map.options.MTDragPanOptions
@@ -128,6 +130,42 @@ class MTGestureService(
 
     suspend fun isDragPanEnabled(): Boolean {
         val returnTypeValue = bridge.execute(IsDragPanEnabled())
+
+        return when (returnTypeValue) {
+            is BoolValue -> returnTypeValue.value
+            is DoubleValue -> returnTypeValue.value != 0.0
+            is StringValue -> {
+                val normalized = returnTypeValue.value.trim().lowercase()
+                when (normalized) {
+                    "true" -> true
+                    "false" -> false
+                    else -> normalized.toDoubleOrNull()?.let { it != 0.0 } ?: false
+                }
+            }
+            else -> false
+        }
+    }
+
+    suspend fun isPinchRotateAndZoomActive(): Boolean {
+        val returnTypeValue = bridge.execute(IsPinchRotateAndZoomActive())
+
+        return when (returnTypeValue) {
+            is BoolValue -> returnTypeValue.value
+            is DoubleValue -> returnTypeValue.value != 0.0
+            is StringValue -> {
+                val normalized = returnTypeValue.value.trim().lowercase()
+                when (normalized) {
+                    "true" -> true
+                    "false" -> false
+                    else -> normalized.toDoubleOrNull()?.let { it != 0.0 } ?: false
+                }
+            }
+            else -> false
+        }
+    }
+
+    suspend fun isPinchRotateAndZoomEnabled(): Boolean {
+        val returnTypeValue = bridge.execute(IsPinchRotateAndZoomEnabled())
 
         return when (returnTypeValue) {
             is BoolValue -> returnTypeValue.value
