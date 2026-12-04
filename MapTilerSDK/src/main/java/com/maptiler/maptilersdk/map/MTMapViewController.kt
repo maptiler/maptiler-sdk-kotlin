@@ -77,6 +77,7 @@ import com.maptiler.maptilersdk.map.types.MTLanguage
 import com.maptiler.maptilersdk.map.types.MTMapCorner
 import com.maptiler.maptilersdk.map.types.MTPoint
 import com.maptiler.maptilersdk.map.types.MTProjectionType
+import com.maptiler.maptilersdk.map.types.MTRTLTextPluginStatus
 import com.maptiler.maptilersdk.map.types.MTScaleUnit
 import com.maptiler.maptilersdk.map.workers.navigable.MTNavigable
 import com.maptiler.maptilersdk.map.workers.navigable.NavigableWorker
@@ -1979,6 +1980,15 @@ class MTMapViewController(
     }
 
     /**
+     * Gets the maximum number of images (raster tiles, sprites, icons) to load in parallel.
+     */
+    suspend fun getMaxParallelImageRequests(): Int? {
+        val br = bridge ?: return null
+        val result = br.execute(com.maptiler.maptilersdk.commands.misc.GetMaxParallelImageRequests())
+        return (result as? MTBridgeReturnType.DoubleValue)?.value?.toInt()
+    }
+
+    /**
      * Sets the maximum number of images (raster tiles, sprites, icons) to load in parallel.
      *
      * @param numRequests The maximum number of parallel image requests.
@@ -1987,6 +1997,16 @@ class MTMapViewController(
         coroutineScope?.launch {
             bridge?.execute(com.maptiler.maptilersdk.commands.misc.SetMaxParallelImageRequests(numRequests))
         }
+    }
+
+    /**
+     * Gets the map's RTL text plugin status.
+     */
+    suspend fun getRTLTextPluginStatus(): MTRTLTextPluginStatus {
+        val br = bridge ?: return MTRTLTextPluginStatus.UNAVAILABLE
+        val result = br.execute(com.maptiler.maptilersdk.commands.misc.GetRTLTextPluginStatus())
+        val statusString = (result as? MTBridgeReturnType.StringValue)?.value ?: return MTRTLTextPluginStatus.UNAVAILABLE
+        return MTRTLTextPluginStatus.from(statusString)
     }
 
     /**
