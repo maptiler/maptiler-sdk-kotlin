@@ -7,6 +7,11 @@
 package com.maptiler.maptilersdk.map.gestures
 
 import com.maptiler.maptilersdk.bridge.MTBridge
+import com.maptiler.maptilersdk.bridge.MTBridgeReturnType.BoolValue
+import com.maptiler.maptilersdk.bridge.MTBridgeReturnType.DoubleValue
+import com.maptiler.maptilersdk.bridge.MTBridgeReturnType.StringValue
+import com.maptiler.maptilersdk.commands.gestures.IsDragPanActive
+import com.maptiler.maptilersdk.commands.gestures.IsDragPanEnabled
 import com.maptiler.maptilersdk.events.EventProcessor
 import com.maptiler.maptilersdk.map.MTMapViewController
 import com.maptiler.maptilersdk.map.options.MTDragPanOptions
@@ -101,5 +106,41 @@ class MTGestureService(
      */
     fun setDoubleTapSensitivity(sensitivity: Double) {
         eventProcessor.setDoubleTapSensitivity(sensitivity)
+    }
+
+    suspend fun isDragPanActive(): Boolean {
+        val returnTypeValue = bridge.execute(IsDragPanActive())
+
+        return when (returnTypeValue) {
+            is BoolValue -> returnTypeValue.value
+            is DoubleValue -> returnTypeValue.value != 0.0
+            is StringValue -> {
+                val normalized = returnTypeValue.value.trim().lowercase()
+                when (normalized) {
+                    "true" -> true
+                    "false" -> false
+                    else -> normalized.toDoubleOrNull()?.let { it != 0.0 } ?: false
+                }
+            }
+            else -> false
+        }
+    }
+
+    suspend fun isDragPanEnabled(): Boolean {
+        val returnTypeValue = bridge.execute(IsDragPanEnabled())
+
+        return when (returnTypeValue) {
+            is BoolValue -> returnTypeValue.value
+            is DoubleValue -> returnTypeValue.value != 0.0
+            is StringValue -> {
+                val normalized = returnTypeValue.value.trim().lowercase()
+                when (normalized) {
+                    "true" -> true
+                    "false" -> false
+                    else -> normalized.toDoubleOrNull()?.let { it != 0.0 } ?: false
+                }
+            }
+            else -> false
+        }
     }
 }
