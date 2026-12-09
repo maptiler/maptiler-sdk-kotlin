@@ -68,7 +68,7 @@ class MTGestureService(
         enabledGestures[MTGestureType.DOUBLE_TAP_ZOOM_IN] = gesture
 
         scope.launch {
-            (gesture as? MTPinchRotateAndZoomGesture)?.enable()
+            (gesture as? MTDoubleTapZoomInGesture)?.enable()
         }
     }
 
