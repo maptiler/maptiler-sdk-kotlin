@@ -66,13 +66,18 @@ fun MTMapView(
     content: (@Composable MTMapScope.() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val webView = remember { controller.getAttachableWebView() }
+    var webView by remember { mutableStateOf(controller.getAttachableWebView()) }
     var isAPIKeyInvalid by remember { mutableStateOf(false) }
     val isMapReady = remember { mutableStateOf(false) }
     val mapScope = remember(controller) { MTMapScope(controller, isMapReady) }
 
     LaunchedEffect(Unit) {
         controller.onInvalidAPIKey = { isAPIKeyInvalid = true }
+        controller.onWebViewReplaced = { _, newWebView ->
+            // Content is added again once the map in the new WebView is ready.
+            isMapReady.value = false
+            webView = newWebView
+        }
         controller.bind(scope)
         controller.options = options
 

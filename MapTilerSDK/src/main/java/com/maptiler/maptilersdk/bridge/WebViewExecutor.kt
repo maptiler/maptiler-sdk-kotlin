@@ -10,6 +10,7 @@ import android.content.Context
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -28,6 +29,16 @@ import java.util.concurrent.ConcurrentHashMap
 
 internal interface WebViewExecutorDelegate {
     fun onNavigationFinished(url: String)
+
+    /**
+     * Called on the main thread when the renderer process of the map WebView is gone and the WebView
+     * was replaced by [newWebView]. The caller must put [newWebView] in place of [oldWebView] in its
+     * view hierarchy, after which the map page is loaded again.
+     */
+    fun onWebViewReplaced(
+        oldWebView: WebView,
+        newWebView: WebView,
+    )
 }
 
 internal class WebViewExecutor(
@@ -55,11 +66,17 @@ internal class WebViewExecutor(
             const val JS_EXTENSION = "js"
             const val CSS_EXTENSION = "css"
         }
+
+        // Renderer process losses tolerated since the map was last ready before the page stops being reloaded.
+        const val MAX_RENDER_PROCESS_RECOVERIES = 3
     }
 
     private var _webView: WebView? = null
     private var hasLoadedContent: Boolean = false
     private var jsInterfaceAdded: Boolean = false
+    private var jsInterface: MTJavaScriptInterface? = null
+    private var renderProcessGoneCount: Int = 0
+    private var isContentLoadingSuspended: Boolean = false
     private var assetLoader: Any? = null
     private val promiseRegistry = ConcurrentHashMap<String, CompletableDeferred<MTBridgeReturnType>>()
     internal val webView: WebView
@@ -105,15 +122,7 @@ internal class WebViewExecutor(
                     isVerticalScrollBarEnabled = false
 
                     webChromeClient = MTWebChromeClient(context)
-                    webViewClient =
-                        object : WebViewClient() {
-                            override fun onPageFinished(
-                                view: WebView?,
-                                url: String?,
-                            ) {
-                                url?.let { delegate?.onNavigationFinished(it) }
-                            }
-                        }
+                    webViewClient = MapWebViewClient()
 
                     layoutParams =
                         ViewGroup.LayoutParams(
@@ -158,15 +167,7 @@ internal class WebViewExecutor(
         webView.settings.userAgentString = "${webView.settings.userAgentString} ${MTConfig.customUserAgent}"
         // Ensure our clients are attached so navigation callbacks work consistently.
         webView.webChromeClient = MTWebChromeClient(context)
-        webView.webViewClient =
-            object : WebViewClient() {
-                override fun onPageFinished(
-                    view: WebView?,
-                    url: String?,
-                ) {
-                    url?.let { delegate?.onNavigationFinished(it) }
-                }
-            }
+        webView.webViewClient = MapWebViewClient()
 
         // If provided WebView is already attached, try loading if ready.
         if (webView.isAttachedToWindow) {
@@ -279,6 +280,7 @@ internal class WebViewExecutor(
     }
 
     internal fun addJSInterface(jsInterface: MTJavaScriptInterface) {
+        this.jsInterface = jsInterface
         webView.addJavascriptInterface(jsInterface, "Android")
         jsInterfaceAdded = true
         // Attempt to load content now that the interface is ready.
@@ -286,11 +288,85 @@ internal class WebViewExecutor(
     }
 
     internal fun reload() {
-        webView.reload()
+        if (isContentLoadingSuspended) {
+            isContentLoadingSuspended = false
+            ensureContentLoadedIfReady(webView)
+        } else {
+            webView.reload()
+        }
+    }
+
+    /**
+     * Resets the renderer process loss counter, called once the map is ready.
+     */
+    internal fun onMapReady() {
+        renderProcessGoneCount = 0
+    }
+
+    /**
+     * Replaces [crashedWebView], whose renderer process is gone and which cannot be used anymore,
+     * with a new WebView that loads the map page again once the delegate attaches it.
+     */
+    private fun recoverFromRenderProcessGone(
+        crashedWebView: WebView,
+        detail: RenderProcessGoneDetail?,
+    ) {
+        val reason = if (detail?.didCrash() == true) "crashed" else "was killed by the system"
+        renderProcessGoneCount += 1
+        isContentLoadingSuspended = renderProcessGoneCount > Constants.MAX_RENDER_PROCESS_RECOVERIES
+
+        if (isContentLoadingSuspended) {
+            MTLogger.log(
+                "Map WebView renderer process $reason repeatedly, not reloading. Call reload() to try again.",
+                MTLogType.CRITICAL_ERROR,
+            )
+        } else {
+            MTLogger.log("Map WebView renderer process $reason, reloading the map.", MTLogType.ERROR)
+        }
+
+        // Commands awaiting a result from the lost page would otherwise wait until they time out.
+        promiseRegistry.values.forEach { it.completeExceptionally(MTError.BridgeNotLoaded) }
+        promiseRegistry.clear()
+
+        _webView = null
+        hasLoadedContent = false
+        initWebViewIfNeeded(context)
+        val newWebView = _webView!!
+        jsInterface?.let { newWebView.addJavascriptInterface(it, "Android") }
+
+        delegate?.onWebViewReplaced(crashedWebView, newWebView)
+
+        (crashedWebView.parent as? ViewGroup)?.removeView(crashedWebView)
+        crashedWebView.destroy()
+    }
+
+    private inner class MapWebViewClient : WebViewClient() {
+        override fun onPageFinished(
+            view: WebView?,
+            url: String?,
+        ) {
+            url?.let { delegate?.onNavigationFinished(it) }
+        }
+
+        // Without handling this, the system kills the whole app when the WebView renderer process is gone.
+        override fun onRenderProcessGone(
+            view: WebView?,
+            detail: RenderProcessGoneDetail?,
+        ): Boolean {
+            if (view != null && view === _webView) {
+                recoverFromRenderProcessGone(view, detail)
+            } else {
+                // Not the current map WebView, e.g. one already replaced; it only has to be released.
+                (view?.parent as? ViewGroup)?.removeView(view)
+                view?.destroy()
+            }
+
+            return true
+        }
     }
 
     private fun ensureContentLoadedIfReady(webView: WebView) {
-        if (!hasLoadedContent && jsInterfaceAdded && webView.isAttachedToWindow) {
+        if (!hasLoadedContent && !isContentLoadingSuspended && jsInterfaceAdded && webView.isAttachedToWindow) {
             hasLoadedContent = true
             webView.loadUrl(
                 "file:///android_asset/${Constants.JSResources.MAPTILER_MAP}.${Constants.JSResources.HTML_EXTENSION}",
