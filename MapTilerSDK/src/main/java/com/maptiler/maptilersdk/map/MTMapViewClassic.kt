@@ -10,6 +10,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -77,6 +78,14 @@ class MTMapViewClassic(
         _controller.onInvalidAPIKey = {
             warningTextView.text = MTMapViewController.INVALID_API_KEY_MESSAGE
             warningTextView.visibility = View.VISIBLE
+        }
+        _controller.onWebViewReplaced = { oldWebView, newWebView ->
+            val parent = oldWebView.parent as? ViewGroup
+            if (parent != null) {
+                parent.addView(newWebView, parent.indexOfChild(oldWebView), oldWebView.layoutParams)
+                parent.removeView(oldWebView)
+            }
+            webView = newWebView
         }
 
         // Configure settings only (clients + loading are handled by the executor).

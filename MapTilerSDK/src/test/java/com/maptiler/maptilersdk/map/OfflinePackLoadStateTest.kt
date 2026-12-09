@@ -54,4 +54,28 @@ class OfflinePackLoadStateTest {
         assertFalse(state.isPackLoaded)
         assertNull(state.onMapInitialized())
     }
+
+    @Test
+    fun resetQueuesLoadedPackForNextInitialization() {
+        val state = OfflinePackLoadState()
+
+        assertNull(state.onMapInitialized())
+        state.loadPack(pendingPack)
+        state.onMapReset()
+
+        assertEquals(pendingPack, state.onMapInitialized())
+        assertNull(state.onMapInitialized())
+    }
+
+    @Test
+    fun resetAfterUnloadQueuesNothing() {
+        val state = OfflinePackLoadState()
+
+        state.loadPack(pendingPack)
+        state.onMapInitialized()
+        state.unloadPack()
+        state.onMapReset()
+
+        assertNull(state.onMapInitialized())
+    }
 }

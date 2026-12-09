@@ -26,6 +26,7 @@ internal class OfflinePackLoadState {
 
     private var isMapInitialized = false
     private var pendingOfflinePack: PendingOfflinePack? = null
+    private var loadedOfflinePack: PendingOfflinePack? = null
 
     /**
      * Whether an offline pack is loaded or pending to be loaded.
@@ -42,6 +43,7 @@ internal class OfflinePackLoadState {
     @Synchronized
     fun loadPack(pack: PendingOfflinePack): Boolean {
         isPackLoaded = true
+        loadedOfflinePack = pack
 
         if (isMapInitialized) {
             return false
@@ -62,11 +64,22 @@ internal class OfflinePackLoadState {
     }
 
     /**
+     * Marks the map as not initialized, e.g. after its WebView was recreated,
+     * and queues the loaded pack, if any, to be applied on the next initialization.
+     */
+    @Synchronized
+    fun onMapReset() {
+        isMapInitialized = false
+        pendingOfflinePack = loadedOfflinePack
+    }
+
+    /**
      * Clears the loaded and pending pack.
      */
     @Synchronized
     fun unloadPack() {
         isPackLoaded = false
         pendingOfflinePack = null
+        loadedOfflinePack = null
     }
 }

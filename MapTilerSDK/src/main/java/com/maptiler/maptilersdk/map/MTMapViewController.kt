@@ -200,6 +200,10 @@ class MTMapViewController(
     // Invoked on the main thread when MapTiler API rejects the API key (HTTP 401/403).
     internal var onInvalidAPIKey: (() -> Unit)? = null
 
+    // Invoked on the main thread when the map WebView was replaced after its renderer process was gone.
+    // The view hosting the map must swap the old WebView for the new one.
+    internal var onWebViewReplaced: ((oldWebView: WebView, newWebView: WebView) -> Unit)? = null
+
     private val offlinePackLoadState = OfflinePackLoadState()
 
     @Volatile
@@ -448,6 +452,19 @@ class MTMapViewController(
     }
 
     internal fun getAttachableWebView(): WebView = webViewExecutor?.getAttachableWebView()!!
+
+    override fun onWebViewReplaced(
+        oldWebView: WebView,
+        newWebView: WebView,
+    ) {
+        isMapReady = false
+        offlinePackLoadState.onMapReset()
+
+        // The new page starts without the sources, layers and markers tracked by the current style.
+        style = style?.let { MTStyle(it.referenceStyle, it.styleVariant) }
+
+        onWebViewReplaced?.invoke(oldWebView, newWebView)
+    }
 
     override fun onNavigationFinished(url: String) {
         coroutineScope?.launch(Dispatchers.Default) {
@@ -2045,6 +2062,7 @@ class MTMapViewController(
 
         if (event == MTEvent.ON_READY) {
             isMapReady = true
+            coroutineScope?.launch(Dispatchers.Main) { webViewExecutor?.onMapReady() }
         }
 
         // Skip dispatch work when there are no observers and the event isn't required for internal processing.
