@@ -20,6 +20,7 @@ import java.io.BufferedOutputStream
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Executors
@@ -28,6 +29,10 @@ import java.util.concurrent.Executors
  * A lightweight HTTP server for serving offline map assets.
  */
 internal object MTOfflineHTTPServer {
+    // Max pending connections queued before accept(); 50 is the JDK default used by ServerSocket(port).
+    private const val BACKLOG = 50
+    private val LOOPBACK_ADDRESS: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+
     private var serverSocket: ServerSocket? = null
     private var port: Int = 18080
     private var isRunning = false
@@ -52,13 +57,7 @@ internal object MTOfflineHTTPServer {
 
         scope.launch {
             try {
-                serverSocket =
-                    try {
-                        ServerSocket(preferredPort)
-                    } catch (e: Exception) {
-                        MTLogger.log("Port $preferredPort is in use, falling back to any available port", MTLogType.INFO)
-                        ServerSocket(0)
-                    }
+                serverSocket = createServerSocket(preferredPort)
 
                 port = serverSocket?.localPort ?: 0
                 MTLogger.log("Offline server ready on port $port", MTLogType.INFO)
@@ -97,6 +96,19 @@ internal object MTOfflineHTTPServer {
         serverSocket = null
         MTLogger.log("Offline server stopped", MTLogType.INFO)
     }
+
+    /**
+     * Opens a server socket bound to the IPv4 loopback interface.
+     *
+     * @param preferredPort The port to listen on. Falls back to any available port if it is in use.
+     */
+    internal fun createServerSocket(preferredPort: Int): ServerSocket =
+        try {
+            ServerSocket(preferredPort, BACKLOG, LOOPBACK_ADDRESS)
+        } catch (e: Exception) {
+            MTLogger.log("Port $preferredPort is in use, falling back to any available port", MTLogType.INFO)
+            ServerSocket(0, BACKLOG, LOOPBACK_ADDRESS)
+        }
 
     /**
      * Returns the base URL string for the server.
