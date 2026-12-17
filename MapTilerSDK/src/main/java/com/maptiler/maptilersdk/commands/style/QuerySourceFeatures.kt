@@ -9,6 +9,7 @@ package com.maptiler.maptilersdk.commands.style
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
@@ -26,7 +27,7 @@ internal data class QuerySourceFeatures(
         val options = QueryOptions(sourceLayer, filter)
         val optionsJson = JsonConfig.json.encodeToString(options)
 
-        return "JSON.stringify(${MTBridge.MAP_OBJECT}.querySourceFeatures(\"$sourceId\", $optionsJson));"
+        return "JSON.stringify(${MTBridge.MAP_OBJECT}.querySourceFeatures(${sourceId.toJSStringLiteral()}, $optionsJson));"
     }
 
     @Serializable

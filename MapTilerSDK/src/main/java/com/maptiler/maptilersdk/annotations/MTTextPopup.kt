@@ -12,14 +12,26 @@ import com.maptiler.maptilersdk.commands.annotations.GetTextPopupAnchor
 import com.maptiler.maptilersdk.commands.annotations.GetTextPopupLngLat
 import com.maptiler.maptilersdk.commands.annotations.IsTextPopupOpen
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.requireJSIdentifier
 import com.maptiler.maptilersdk.map.LngLat
 import com.maptiler.maptilersdk.map.MTMapViewController
 import java.util.UUID
 
+/**
+ * Text popup that can be added to the map.
+ *
+ * @param identifier Unique identifier of the popup. It must start with a letter,
+ * `_` or `$` and contain only letters, digits, `_` or `$`. Defaults to a generated identifier.
+ * @throws IllegalArgumentException if [identifier] does not follow these rules.
+ */
 class MTTextPopup(
     override val identifier: String = "mark${UUID.randomUUID().toString().replace("-", "")}",
     private var _coordinates: LngLat,
 ) : MTAnnotation {
+    init {
+        requireJSIdentifier(identifier)
+    }
+
     /**
      * Position of the popup on the map.
      */

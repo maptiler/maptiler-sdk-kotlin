@@ -10,6 +10,7 @@ import com.maptiler.maptilersdk.bridge.JSString
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.source.MTSource
 import java.net.URL
 
@@ -23,7 +24,7 @@ internal data class SetTilesToSource(
         val urls: List<String> = tiles.map { it.toString() }
         val tilesString: JSString = JsonConfig.json.encodeToString(urls)
 
-        return "${MTBridge.MAP_OBJECT}.getSource('${source.identifier}').setTiles($tilesString);"
+        return "${MTBridge.MAP_OBJECT}.getSource(${source.identifier.toJSStringLiteral()}).setTiles($tilesString);"
     }
 
     override fun equals(other: Any?): Boolean {

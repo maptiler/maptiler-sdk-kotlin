@@ -10,6 +10,7 @@ import com.maptiler.maptilersdk.annotations.MTTextPopup
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class AddTextPopup(
     val popup: MTTextPopup,
@@ -31,7 +32,7 @@ internal data class AddTextPopup(
         val focusAfterOpen = popup.focusAfterOpen?.let { ", focusAfterOpen: $it" } ?: ""
 
         val maxWidth = popup.maxWidth?.let { JsonConfig.json.encodeToString("${it}px") }
-        val textJson = JsonConfig.json.encodeToString(popup.text)
+        val textJson = popup.text.toJSStringLiteral()
 
         val setMaxWidth =
             if (maxWidth != null) {
@@ -49,7 +50,7 @@ internal data class AddTextPopup(
             ${popup.identifier}.on('open', () => {
                 const lngLat = ${popup.identifier}.getLngLat();
                 const data = {
-                    id: '${popup.identifier}',
+                    id: ${popup.identifier.toJSStringLiteral()},
                     lngLat: {
                         lng: lngLat.lng,
                         lat: lngLat.lat
@@ -61,7 +62,7 @@ internal data class AddTextPopup(
             ${popup.identifier}.on('close', () => {
                 const lngLat = ${popup.identifier}.getLngLat();
                 const data = {
-                    id: '${popup.identifier}',
+                    id: ${popup.identifier.toJSStringLiteral()},
                     lngLat: {
                         lng: lngLat.lng,
                         lat: lngLat.lat

@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class MoveLayer(
     val id: String,
@@ -17,8 +18,8 @@ internal data class MoveLayer(
 
     override fun toJS(): String =
         if (beforeId != null) {
-            "${MTBridge.MAP_OBJECT}.moveLayer('$id', '$beforeId');"
+            "${MTBridge.MAP_OBJECT}.moveLayer(${id.toJSStringLiteral()}, ${beforeId.toJSStringLiteral()});"
         } else {
-            "${MTBridge.MAP_OBJECT}.moveLayer('$id');"
+            "${MTBridge.MAP_OBJECT}.moveLayer(${id.toJSStringLiteral()});"
         }
 }

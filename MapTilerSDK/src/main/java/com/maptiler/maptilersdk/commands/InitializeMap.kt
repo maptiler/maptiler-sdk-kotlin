@@ -11,6 +11,7 @@ import com.maptiler.maptilersdk.bridge.JSString
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.MTMapOptions
 import com.maptiler.maptilersdk.map.style.MTMapReferenceStyle
 import com.maptiler.maptilersdk.map.style.MTMapStyleVariant
@@ -35,7 +36,7 @@ internal data class InitializeMap(
         var styleString = ""
 
         if (referenceStyle.isCustom()) {
-            styleString = "'$referenceStyleName'"
+            styleString = referenceStyleName.toJSStringLiteral()
         } else {
             var style = ""
             style =
@@ -62,7 +63,7 @@ internal data class InitializeMap(
         val throttleMs = options?.highFrequencyEventThrottleMs ?: 0
         val prewarmCall = if (options?.prewarm == true) "${MTBridge.SDK_OBJECT}.prewarm(); " else ""
         val initCall =
-            "initializeMap('$apiKey', $styleString, $optionsString, $isSessionLogicEnabled, " +
+            "initializeMap(${apiKey.toJSStringLiteral()}, $styleString, $optionsString, $isSessionLogicEnabled, " +
                 "'$eventLevel', $throttleMs, $useEuEndpoints, $isCachingEnabled, $isTelemetryEnabled);"
         if (!isTelemetryEnabled) {
             return "$prewarmCall$initCall"

@@ -17,17 +17,26 @@ import com.maptiler.maptilersdk.commands.annotations.GetMarkerRotation
 import com.maptiler.maptilersdk.commands.annotations.GetMarkerRotationAlignment
 import com.maptiler.maptilersdk.commands.annotations.IsMarkerDraggable
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.requireJSIdentifier
 import com.maptiler.maptilersdk.map.LngLat
 import com.maptiler.maptilersdk.map.MTMapViewController
 import java.util.UUID
 
 /**
  * Annotation element that can be added to the map.
+ *
+ * @param identifier Unique identifier of the marker. It must start with a letter,
+ * `_` or `$` and contain only letters, digits, `_` or `$`. Defaults to a generated identifier.
+ * @throws IllegalArgumentException if [identifier] does not follow these rules.
  */
 class MTMarker(
     override val identifier: String = "mark${UUID.randomUUID().toString().replace("-", "")}",
     private var _coordinates: LngLat,
 ) : MTAnnotation {
+    init {
+        requireJSIdentifier(identifier)
+    }
+
     /**
      * Position of the marker on the map.
      */

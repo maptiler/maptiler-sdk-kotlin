@@ -48,7 +48,7 @@ class AddImageTest {
         val js = command.toJS()
 
         assertTrue(js.contains("__mtImg.src = 'data:image/png;base64,IMG_DATA';"))
-        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage('$identifier', __mtImg);"))
+        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage(\"$identifier\", __mtImg);"))
     }
 
     @Test
@@ -64,7 +64,7 @@ class AddImageTest {
         val js = AddImage(identifier, bmp, options).toJS()
 
         assertTrue(js.contains("__mtImg.src = 'data:image/png;base64,IMG_DATA';"))
-        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage('$identifier', __mtImg, {\"pixelRatio\":2.0,\"sdf\":true});"))
+        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage(\"$identifier\", __mtImg, {\"pixelRatio\":2.0,\"sdf\":true});"))
     }
 
     @Test
@@ -78,6 +78,6 @@ class AddImageTest {
         val identifier = "my'image\\with'quotes"
         val js = AddImage(identifier, bmp).toJS()
 
-        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage('my\\'image\\\\with\\'quotes', __mtImg);"))
+        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage(\"my'image\\\\with'quotes\", __mtImg);"))
     }
 }

@@ -69,6 +69,9 @@ internal class WebViewExecutor(
 
         // Renderer process losses tolerated since the map was last ready before the page stops being reloaded.
         const val MAX_RENDER_PROCESS_RECOVERIES = 3
+
+        // Time to wait for a command result from the map page before failing the command.
+        const val COMMAND_TIMEOUT_MS = 10_000L
     }
 
     private var _webView: WebView? = null
@@ -79,6 +82,14 @@ internal class WebViewExecutor(
     private var isContentLoadingSuspended: Boolean = false
     private var assetLoader: Any? = null
     private val promiseRegistry = ConcurrentHashMap<String, CompletableDeferred<MTBridgeReturnType>>()
+
+    // Results of primitive commands awaited from evaluateJavascript callbacks, failed when the page is lost.
+    private val pendingResults = ConcurrentHashMap.newKeySet<CompletableDeferred<MTBridgeReturnType>>()
+
+    // Set by destroy() so that late commands fail instead of creating a WebView no one destroys.
+    // Cleared once a view attaches a WebView again, e.g. when the controller is reused.
+    @Volatile
+    private var isDestroyed: Boolean = false
     internal val webView: WebView
         get() {
             if (_webView == null) {
@@ -151,6 +162,7 @@ internal class WebViewExecutor(
     }
 
     internal fun setWebView(webView: WebView) {
+        isDestroyed = false
         this._webView = webView
         val tier = MTDeviceProfile.detectTier(context)
 
@@ -186,11 +198,17 @@ internal class WebViewExecutor(
         }
     }
 
-    internal fun getAttachableWebView(): WebView? = webView
+    internal fun getAttachableWebView(): WebView {
+        isDestroyed = false
+        return webView
+    }
 
-    override suspend fun execute(command: MTCommand): MTBridgeReturnType =
-        withContext(Dispatchers.Main) {
-            val webView = webView ?: throw MTError.BridgeNotLoaded
+    override suspend fun execute(command: MTCommand): MTBridgeReturnType {
+        if (isDestroyed) throw MTError.BridgeNotLoaded
+
+        return withContext(Dispatchers.Main) {
+            if (isDestroyed) throw MTError.BridgeNotLoaded
+            val webView = webView
             val isVerbose = MTConfig.logLevel == MTLogLevel.Debug(true)
 
             val deferred = CompletableDeferred<MTBridgeReturnType>()
@@ -214,12 +232,13 @@ internal class WebViewExecutor(
                 webView.evaluateJavascript(asyncWrapper, null)
 
                 try {
-                    return@withContext withTimeout(10000) { deferred.await() }
+                    return@withContext withTimeout(Constants.COMMAND_TIMEOUT_MS) { deferred.await() }
                 } catch (e: TimeoutCancellationException) {
                     promiseRegistry.remove(requestId)
-                    throw MTError.Timeout("Command ${command.javaClass.simpleName} timed out after 10000ms")
+                    throw timeoutError(command)
                 }
             } else if (command.isPrimitiveReturnType) {
+                pendingResults.add(deferred)
                 webView.evaluateJavascript(command.toJS()) { result ->
                     try {
                         if (result == null || result == "null") {
@@ -244,6 +263,15 @@ internal class WebViewExecutor(
                         deferred.completeExceptionally(MTError.Unknown(e.message ?: "Unknown error"))
                     }
                 }
+
+                // The callback never runs if the WebView is destroyed or its renderer is gone meanwhile.
+                try {
+                    return@withContext withTimeout(Constants.COMMAND_TIMEOUT_MS) { deferred.await() }
+                } catch (e: TimeoutCancellationException) {
+                    throw timeoutError(command)
+                } finally {
+                    pendingResults.remove(deferred)
+                }
             } else {
                 webView.evaluateJavascript(command.toJS(), null)
                 deferred.complete(MTBridgeReturnType.UnsupportedType)
@@ -251,6 +279,17 @@ internal class WebViewExecutor(
 
             return@withContext deferred.await()
         }
+    }
+
+    private fun timeoutError(command: MTCommand): MTError =
+        MTError.Timeout("Command ${command.javaClass.simpleName} timed out after ${Constants.COMMAND_TIMEOUT_MS}ms")
+
+    private fun failPendingResults() {
+        promiseRegistry.values.forEach { it.completeExceptionally(MTError.BridgeNotLoaded) }
+        promiseRegistry.clear()
+        pendingResults.forEach { it.completeExceptionally(MTError.BridgeNotLoaded) }
+        pendingResults.clear()
+    }
 
     internal fun onPromiseResult(
         requestId: String,
@@ -274,9 +313,39 @@ internal class WebViewExecutor(
         }
     }
 
-    internal fun destroy() {
-        _webView?.destroy()
+    /**
+     * Releases the map WebView.
+     *
+     * Commands executed afterwards fail with [MTError.BridgeNotLoaded] until a view attaches a WebView again
+     * through [setWebView] or [getAttachableWebView], which loads the map page anew.
+     *
+     * @param teardownScript Optional script evaluated on the current WebView before it is destroyed.
+     */
+    internal fun destroy(teardownScript: JSString? = null) {
+        if (isDestroyed) return
+        isDestroyed = true
+
+        failPendingResults()
+
+        _webView?.let { webView ->
+            teardownScript?.let {
+                try {
+                    webView.evaluateJavascript(it, null)
+                } catch (e: Exception) {
+                    MTLogger.log("Failed to evaluate teardown script: ${e.message}", MTLogType.WARNING)
+                }
+            }
+            // WebView.destroy() must be called after the WebView is removed from the view hierarchy.
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
         _webView = null
+
+        // A WebView attached later has to load the map page and get the JS interface again.
+        hasLoadedContent = false
+        jsInterfaceAdded = false
+        renderProcessGoneCount = 0
+        isContentLoadingSuspended = false
     }
 
     internal fun addJSInterface(jsInterface: MTJavaScriptInterface) {
@@ -288,6 +357,8 @@ internal class WebViewExecutor(
     }
 
     internal fun reload() {
+        if (isDestroyed) return
+
         if (isContentLoadingSuspended) {
             isContentLoadingSuspended = false
             ensureContentLoadedIfReady(webView)
@@ -325,8 +396,7 @@ internal class WebViewExecutor(
         }
 
         // Commands awaiting a result from the lost page would otherwise wait until they time out.
-        promiseRegistry.values.forEach { it.completeExceptionally(MTError.BridgeNotLoaded) }
-        promiseRegistry.clear()
+        failPendingResults()
 
         _webView = null
         hasLoadedContent = false

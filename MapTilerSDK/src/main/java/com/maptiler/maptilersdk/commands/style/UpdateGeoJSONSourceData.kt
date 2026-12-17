@@ -9,6 +9,7 @@ package com.maptiler.maptilersdk.commands.style
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource
 import com.maptiler.maptilersdk.map.style.source.MTGeoJSONSourceDiff
 import kotlinx.serialization.encodeToString
@@ -21,6 +22,6 @@ internal data class UpdateGeoJSONSourceData(
 
     override fun toJS(): String {
         val diffString = JsonConfig.json.encodeToString(diff)
-        return "${MTBridge.MAP_OBJECT}.getSource('${source.identifier}').updateData($diffString);"
+        return "${MTBridge.MAP_OBJECT}.getSource(${source.identifier.toJSStringLiteral()}).updateData($diffString);"
     }
 }

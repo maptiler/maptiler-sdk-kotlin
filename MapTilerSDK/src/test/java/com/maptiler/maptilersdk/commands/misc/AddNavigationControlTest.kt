@@ -27,8 +27,8 @@ class AddNavigationControlTest {
         assertEquals(
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['nav1'] = new ${MTBridge.SDK_OBJECT}.MaptilerNavigationControl({"showCompass":true,"showZoom":false,"visualizePitch":true});
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['nav1'], "bottom-left");
+            window.mapControls["nav1"] = new ${MTBridge.SDK_OBJECT}.MaptilerNavigationControl({"showCompass":true,"showZoom":false,"visualizePitch":true});
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["nav1"], "bottom-left");
             """.trimIndent(),
             command.toJS(),
         )
@@ -41,8 +41,8 @@ class AddNavigationControlTest {
         assertEquals(
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['nav1'] = new ${MTBridge.SDK_OBJECT}.MaptilerNavigationControl({"showCompass":true,"showZoom":true,"visualizePitch":false});
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['nav1'], "top-right");
+            window.mapControls["nav1"] = new ${MTBridge.SDK_OBJECT}.MaptilerNavigationControl({"showCompass":true,"showZoom":true,"visualizePitch":false});
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["nav1"], "top-right");
             """.trimIndent(),
             command.toJS(),
         )

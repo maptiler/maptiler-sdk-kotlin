@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class RemoveSprite(
     val id: String,
@@ -15,8 +16,6 @@ internal data class RemoveSprite(
     override val isPrimitiveReturnType: Boolean = false
 
     override fun toJS(): String {
-        val sanitizedId = id.replace("\\", "\\\\").replace("'", "\\'")
-
-        return "${MTBridge.MAP_OBJECT}.removeSprite('$sanitizedId');"
+        return "${MTBridge.MAP_OBJECT}.removeSprite(${id.toJSStringLiteral()});"
     }
 }

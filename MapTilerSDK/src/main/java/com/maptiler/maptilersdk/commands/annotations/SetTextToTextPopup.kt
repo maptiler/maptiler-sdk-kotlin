@@ -8,8 +8,7 @@ package com.maptiler.maptilersdk.commands.annotations
 
 import com.maptiler.maptilersdk.annotations.MTTextPopup
 import com.maptiler.maptilersdk.bridge.MTCommand
-import com.maptiler.maptilersdk.helpers.JsonConfig
-import kotlinx.serialization.builtins.serializer
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class SetTextToTextPopup(
     val popup: MTTextPopup,
@@ -18,7 +17,7 @@ internal data class SetTextToTextPopup(
     override val isPrimitiveReturnType: Boolean = false
 
     override fun toJS(): String {
-        val textJson = JsonConfig.json.encodeToString(String.serializer(), text)
+        val textJson = text.toJSStringLiteral()
 
         return "${popup.identifier}.setText($textJson);"
     }

@@ -50,7 +50,7 @@ class StyleAndCommandsTests {
 
         val js = SetTilesToSource(tiles, source).toJS()
         assertEquals(
-            "${MTBridge.MAP_OBJECT}.getSource('v-src').setTiles([\"https://example.com/t/1\",\"https://example.com/t/2\"]);",
+            "${MTBridge.MAP_OBJECT}.getSource(\"v-src\").setTiles([\"https://example.com/t/1\",\"https://example.com/t/2\"]);",
             js,
         )
     }
@@ -61,7 +61,7 @@ class StyleAndCommandsTests {
 
         val js = SetDataToSource(dataUrl, source).toJS()
         assertEquals(
-            "${MTBridge.MAP_OBJECT}.getSource('g-src').setData('https://example.com/data.geojson');",
+            "${MTBridge.MAP_OBJECT}.getSource(\"g-src\").setData(\"https://example.com/data.geojson\");",
             js,
         )
     }
@@ -72,7 +72,7 @@ class StyleAndCommandsTests {
             val srcUrl = MTVectorTileSource("v1", URL("https://tiles.example.com/tile.json"))
             val js = AddSource(srcUrl).toJS()
             assertTrue(js.contains("type: 'vector'"))
-            assertTrue(js.contains("url: 'https://tiles.example.com/tile.json'"))
+            assertTrue(js.contains("url: \"https://tiles.example.com/tile.json\""))
             assertTrue(!js.contains("tiles:"))
         }
 
@@ -113,7 +113,7 @@ class StyleAndCommandsTests {
                 .toJS()
 
         // Check presence of image add and addLayer call and data URL with correct mime
-        assertTrue(js.contains("addImage('iconsym2'"))
+        assertTrue(js.contains("addImage(\"iconsym2\""))
         assertTrue(js.contains("data:image/png;base64,AAA"))
         assertTrue(js.contains("${MTBridge.MAP_OBJECT}.addLayer({"))
     }
@@ -136,7 +136,7 @@ class StyleAndCommandsTests {
                 .toJS()
 
         // Image gets registered and layer JSON contains layout with icon-image
-        assertTrue(js.contains("addImage('iconsym3'"))
+        assertTrue(js.contains("addImage(\"iconsym3\""))
         assertTrue(js.contains("data:image/png;base64,BBB"))
         assertTrue(js.contains("\"icon-image\""))
     }
@@ -156,8 +156,8 @@ class StyleAndCommandsTests {
         assertEquals(
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['logo-id'] = new ${MTBridge.SDK_OBJECT}.MaptilerLogoControl();
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['logo-id']);
+            window.mapControls["logo-id"] = new ${MTBridge.SDK_OBJECT}.MaptilerLogoControl();
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["logo-id"]);
             """.trimIndent(),
             js,
         )
@@ -212,7 +212,7 @@ class StyleAndCommandsTests {
         val js =
             AddImage("poi-icon", bmp, options).toJS()
 
-        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage('poi-icon'"))
+        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.style.addImage(\"poi-icon\""))
         assertTrue(js.contains("data:image/png;base64,CCC"))
         assertTrue(js.contains("\"sdf\":true"))
         assertTrue(js.contains("\"pixelRatio\":2.0"))
@@ -263,12 +263,12 @@ class StyleAndCommandsTests {
     @Test fun moveLayer_WithoutBeforeId_ReturnsValidJSString() {
         val command = com.maptiler.maptilersdk.commands.style.MoveLayer("layer-id")
         val js = command.toJS()
-        assertEquals("${com.maptiler.maptilersdk.bridge.MTBridge.MAP_OBJECT}.moveLayer('layer-id');", js)
+        assertEquals("${com.maptiler.maptilersdk.bridge.MTBridge.MAP_OBJECT}.moveLayer(\"layer-id\");", js)
     }
 
     @Test fun moveLayer_WithBeforeId_ReturnsValidJSString() {
         val command = com.maptiler.maptilersdk.commands.style.MoveLayer("layer-id", "before-layer-id")
         val js = command.toJS()
-        assertEquals("${com.maptiler.maptilersdk.bridge.MTBridge.MAP_OBJECT}.moveLayer('layer-id', 'before-layer-id');", js)
+        assertEquals("${com.maptiler.maptilersdk.bridge.MTBridge.MAP_OBJECT}.moveLayer(\"layer-id\", \"before-layer-id\");", js)
     }
 }

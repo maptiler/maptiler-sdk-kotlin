@@ -11,6 +11,7 @@ import com.maptiler.maptilersdk.bridge.JSString
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.ImageHelper
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class UpdateImage(
     val identifier: String,
@@ -21,14 +22,14 @@ internal data class UpdateImage(
     override fun toJS(): JSString {
         val encoded = ImageHelper.encodeImageWithMime(image)
         val dataUri = ImageHelper.getEncodedString(encoded)
-        val sanitizedIdentifier = identifier.replace("", "").replace("'", "'")
+        val identifierLiteral = identifier.toJSStringLiteral()
 
         return """
             (function() {
                 const __mtImg = new Image();
                 __mtImg.src = '$dataUri';
                 __mtImg.onload = function() {
-                    ${MTBridge.MAP_OBJECT}.updateImage('$sanitizedIdentifier', __mtImg);
+                    ${MTBridge.MAP_OBJECT}.updateImage($identifierLiteral, __mtImg);
                 };
             })();
             """.trimIndent()

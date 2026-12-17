@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.misc
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class RemoveControl(
     val id: String,
@@ -16,9 +17,9 @@ internal data class RemoveControl(
 
     override fun toJS(): String =
         """
-        if (window.mapControls && window.mapControls['$id']) {
-            ${MTBridge.MAP_OBJECT}.removeControl(window.mapControls['$id']);
-            delete window.mapControls['$id'];
+        if (window.mapControls && window.mapControls[${id.toJSStringLiteral()}]) {
+            ${MTBridge.MAP_OBJECT}.removeControl(window.mapControls[${id.toJSStringLiteral()}]);
+            delete window.mapControls[${id.toJSStringLiteral()}];
         }
         """.trimIndent()
 }

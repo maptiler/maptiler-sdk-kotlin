@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import java.net.URL
 
 internal data class SetGlyphs(
@@ -15,5 +16,5 @@ internal data class SetGlyphs(
 ) : MTCommand {
     override val isPrimitiveReturnType: Boolean = false
 
-    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.setGlyphs('$glyphsUrl');"
+    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.setGlyphs(${glyphsUrl.toString().toJSStringLiteral()});"
 }

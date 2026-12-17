@@ -8,7 +8,7 @@ class HasImageTest {
     fun toJS_GeneratesCorrectJS() {
         val command = HasImage("my-image")
         assertEquals(
-            "map.hasImage('my-image');",
+            "map.hasImage(\"my-image\");",
             command.toJS(),
         )
     }
@@ -17,7 +17,7 @@ class HasImageTest {
     fun toJS_SanitizesIdentifier() {
         val command = HasImage("my'image\\")
         assertEquals(
-            "map.hasImage('my\\'image\\\\');",
+            "map.hasImage(\"my'image\\\\\");",
             command.toJS(),
         )
     }

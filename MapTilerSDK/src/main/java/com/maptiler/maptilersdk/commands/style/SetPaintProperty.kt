@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.dsl.PropertyValue
 
 internal data class SetPaintProperty(
@@ -17,5 +18,6 @@ internal data class SetPaintProperty(
 ) : MTCommand {
     override val isPrimitiveReturnType: Boolean = false
 
-    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.setPaintProperty(\"$layerId\", \"$name\", ${value.asCode()});"
+    override fun toJS(): String =
+        "${MTBridge.MAP_OBJECT}.setPaintProperty(${layerId.toJSStringLiteral()}, ${name.toJSStringLiteral()}, ${value.asCode()});"
 }

@@ -23,7 +23,9 @@ import com.maptiler.maptilersdk.map.style.MTMapStyleVariant
 import com.maptiler.maptilersdk.map.style.MTStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 
 /**
  * Object representing the map on the screen. Used with XML.
@@ -48,7 +50,14 @@ class MTMapViewClassic(
     @Suppress("PropertyName")
     private var _styleVariant: MTMapStyleVariant? = null
 
-    val scope = CoroutineScope(Dispatchers.Default)
+    /**
+     * Coroutine scope of the map work bound to this view, cancelled when the view is detached from the window.
+     */
+    var scope: CoroutineScope = createMapCoroutineScope()
+        private set
+
+    // True after the view was detached, so that attaching it again restores the map.
+    private var isDetached: Boolean = false
 
     internal var bridge: MTBridge? = null
 
@@ -62,6 +71,13 @@ class MTMapViewClassic(
         this._options = options
         this._controller = controller
         this._styleVariant = styleVariant
+
+        if (!scope.isActive) {
+            scope = createMapCoroutineScope()
+        }
+
+        // Drop the views of a previous initialization, whose WebView was released on detach.
+        removeAllViews()
 
         // Inflate and bind WebView first so the executor manages loading and callbacks.
         val rootView = LayoutInflater.from(context).inflate(R.layout.mtmapview_layout, this, true)
@@ -110,13 +126,31 @@ class MTMapViewClassic(
         _controller.style = style
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+
+        // The map was released on detach; load it again when the same view is attached again,
+        // e.g. in a ViewPager or RecyclerView.
+        if (isDetached && this::_controller.isInitialized) {
+            initialize(_referenceStyle, _options, _controller, _styleVariant)
+        }
+        isDetached = false
+    }
+
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
 
         // Ensure we release resources and cancel background work when the view is detached.
         if (this::_controller.isInitialized) {
+            _controller.onInvalidAPIKey = null
+            _controller.onWebViewReplaced = null
             _controller.destroy()
         }
         scope.cancel()
+        isDetached = true
     }
+
+    // A failed map command is logged instead of cancelling the other map work.
+    private fun createMapCoroutineScope(): CoroutineScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.Default + MTMapViewController.commandExceptionHandler)
 }

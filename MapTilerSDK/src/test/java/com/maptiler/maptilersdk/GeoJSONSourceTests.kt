@@ -27,7 +27,7 @@ class GeoJSONSourceTests {
 
         val js = AddSource(src).toJS()
 
-        assertTrue(js.startsWith("${MTBridge.MAP_OBJECT}.addSource('g-http', {"))
+        assertTrue(js.startsWith("${MTBridge.MAP_OBJECT}.addSource(\"g-http\", {"))
         assertTrue(js.contains("\"type\":\"geojson\""))
         assertTrue(js.contains("\"data\":\"https://example.com/data.geojson\""))
         assertFalse(js.contains("\"id\":"))
@@ -44,7 +44,7 @@ class GeoJSONSourceTests {
 
         val js = AddSource(src).toJS()
 
-        assertTrue(js.startsWith("${MTBridge.MAP_OBJECT}.addSource('g-inline', {"))
+        assertTrue(js.startsWith("${MTBridge.MAP_OBJECT}.addSource(\"g-inline\", {"))
         // data should be an object, not an escaped string
         assertTrue(js.contains("\"data\":{\"type\":\"FeatureCollection\""))
         assertFalse(js.contains("\\\"type\\\""))
@@ -67,12 +67,12 @@ class GeoJSONSourceTests {
         val src = MTGeoJSONSource("g-inline", "")
         val data = """{"type":"FeatureCollection"}"""
         val js = SetGeoJSONSourceData(data, src).toJS()
-        assertEquals("${MTBridge.MAP_OBJECT}.getSource('g-inline').setData({\"type\":\"FeatureCollection\"});", js)
+        assertEquals("${MTBridge.MAP_OBJECT}.getSource(\"g-inline\").setData({\"type\":\"FeatureCollection\"});", js)
     }
 
     @Test fun getData_GeoJSON_ProducesCorrectJs() {
         val js = GetGeoJSONSourceData("g-inline").toJS()
-        assertEquals("${MTBridge.MAP_OBJECT}.getSource('g-inline').getData()", js)
+        assertEquals("${MTBridge.MAP_OBJECT}.getSource(\"g-inline\").getData()", js)
     }
 
     @Test fun updateData_GeoJSON_ProducesCorrectJs() {
@@ -86,7 +86,7 @@ class GeoJSONSourceTests {
                     ),
             )
         val js = UpdateGeoJSONSourceData(diff, src).toJS()
-        assertTrue(js.startsWith("${MTBridge.MAP_OBJECT}.getSource('g-inline').updateData("))
+        assertTrue(js.startsWith("${MTBridge.MAP_OBJECT}.getSource(\"g-inline\").updateData("))
         assertTrue(js.contains("\"remove\":[\"feature-1\"]"))
         assertTrue(js.contains("\"id\":\"feature-2\""))
         assertTrue(js.contains("\"removeAllProperties\":true"))

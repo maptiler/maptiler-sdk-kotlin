@@ -2,8 +2,7 @@ package com.maptiler.maptilersdk.commands.misc
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
-import com.maptiler.maptilersdk.helpers.JsonConfig
-import kotlinx.serialization.encodeToString
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class SetRTLTextPlugin(
     private val pluginUrl: String,
@@ -12,7 +11,7 @@ internal data class SetRTLTextPlugin(
     override val isPrimitiveReturnType: Boolean = false
 
     override fun toJS(): String {
-        val urlString = JsonConfig.json.encodeToString(pluginUrl)
+        val urlString = pluginUrl.toJSStringLiteral()
         return "${MTBridge.MAP_OBJECT}.setRTLTextPlugin($urlString, null, $deferred);"
     }
 }

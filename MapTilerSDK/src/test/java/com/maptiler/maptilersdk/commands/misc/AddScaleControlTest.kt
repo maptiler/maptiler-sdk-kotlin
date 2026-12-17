@@ -26,8 +26,8 @@ class AddScaleControlTest {
         val expectedJS =
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['scale1'] = new ${MTBridge.SDK_OBJECT}.ScaleControl({});
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['scale1'], "bottom-left");
+            window.mapControls["scale1"] = new ${MTBridge.SDK_OBJECT}.ScaleControl({});
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["scale1"], "bottom-left");
             """.trimIndent()
         assertEquals(expectedJS, command.toJS())
     }
@@ -44,8 +44,8 @@ class AddScaleControlTest {
         val expectedJS =
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['scale1'] = new ${MTBridge.SDK_OBJECT}.ScaleControl({"maxWidth":150,"unit":"imperial"});
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['scale1'], "top-right");
+            window.mapControls["scale1"] = new ${MTBridge.SDK_OBJECT}.ScaleControl({"maxWidth":150,"unit":"imperial"});
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["scale1"], "top-right");
             """.trimIndent()
         assertEquals(expectedJS, command.toJS())
     }
