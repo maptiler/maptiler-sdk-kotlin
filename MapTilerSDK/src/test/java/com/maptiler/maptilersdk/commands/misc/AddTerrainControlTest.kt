@@ -24,8 +24,8 @@ class AddTerrainControlTest {
         assertEquals(
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['terrain1'] = new ${MTBridge.SDK_OBJECT}.MaptilerTerrainControl();
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['terrain1'], "bottom-left");
+            window.mapControls["terrain1"] = new ${MTBridge.SDK_OBJECT}.MaptilerTerrainControl();
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["terrain1"], "bottom-left");
             """.trimIndent(),
             command.toJS(),
         )
@@ -38,8 +38,8 @@ class AddTerrainControlTest {
         assertEquals(
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['terrain1'] = new ${MTBridge.SDK_OBJECT}.MaptilerTerrainControl();
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['terrain1'], "top-right");
+            window.mapControls["terrain1"] = new ${MTBridge.SDK_OBJECT}.MaptilerTerrainControl();
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["terrain1"], "top-right");
             """.trimIndent(),
             command.toJS(),
         )

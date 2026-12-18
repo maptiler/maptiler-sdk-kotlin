@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.source.MTSource
 
 internal data class RemoveSource(
@@ -15,5 +16,5 @@ internal data class RemoveSource(
 ) : MTCommand {
     override val isPrimitiveReturnType: Boolean = false
 
-    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.removeSource('${source.identifier}');"
+    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.removeSource(${source.identifier.toJSStringLiteral()});"
 }

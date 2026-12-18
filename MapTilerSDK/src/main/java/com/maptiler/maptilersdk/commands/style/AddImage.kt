@@ -12,6 +12,7 @@ import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.ImageHelper
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.image.MTAddImageOptions
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -26,7 +27,7 @@ internal data class AddImage(
     override fun toJS(): JSString {
         val encoded = ImageHelper.encodeImageWithMime(image)
         val dataUri = ImageHelper.getEncodedString(encoded)
-        val sanitizedIdentifier = identifier.replace("\\", "\\\\").replace("'", "\\'")
+        val identifierLiteral = identifier.toJSStringLiteral()
         val optionsJson =
             options?.let {
                 val surrogate =
@@ -39,9 +40,9 @@ internal data class AddImage(
 
         val addImageCall =
             if (optionsJson != null) {
-                "${MTBridge.MAP_OBJECT}.style.addImage('$sanitizedIdentifier', __mtImg, $optionsJson);"
+                "${MTBridge.MAP_OBJECT}.style.addImage($identifierLiteral, __mtImg, $optionsJson);"
             } else {
-                "${MTBridge.MAP_OBJECT}.style.addImage('$sanitizedIdentifier', __mtImg);"
+                "${MTBridge.MAP_OBJECT}.style.addImage($identifierLiteral, __mtImg);"
             }
 
         return """

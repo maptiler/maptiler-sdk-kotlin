@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.misc
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class HasControl(
     val id: String,
@@ -17,8 +18,8 @@ internal data class HasControl(
     override fun toJS(): String =
         """
         (function() {
-            if (!window.mapControls || !window.mapControls['$id']) return false;
-            return ${MTBridge.MAP_OBJECT}.hasControl(window.mapControls['$id']);
+            if (!window.mapControls || !window.mapControls[${id.toJSStringLiteral()}]) return false;
+            return ${MTBridge.MAP_OBJECT}.hasControl(window.mapControls[${id.toJSStringLiteral()}]);
         })();
         """.trimIndent()
 }

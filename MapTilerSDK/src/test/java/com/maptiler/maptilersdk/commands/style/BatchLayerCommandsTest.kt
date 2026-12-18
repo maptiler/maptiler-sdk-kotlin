@@ -38,7 +38,7 @@ class BatchLayerCommandsTest {
 
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "${MTBridge.MAP_OBJECT}.removeLayer('sym1');\n${MTBridge.MAP_OBJECT}.removeLayer('sym2');",
+            "${MTBridge.MAP_OBJECT}.removeLayer(\"sym1\");\n${MTBridge.MAP_OBJECT}.removeLayer(\"sym2\");",
             command.toJS(),
         )
     }

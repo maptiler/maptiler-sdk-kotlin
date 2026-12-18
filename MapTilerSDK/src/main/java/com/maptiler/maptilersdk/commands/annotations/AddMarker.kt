@@ -13,6 +13,7 @@ import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.ImageHelper
 import com.maptiler.maptilersdk.helpers.JsonConfig
 import com.maptiler.maptilersdk.helpers.toHexString
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 /**
  * @param sharedIconVar Name of a variable holding an already loaded `Image` whose `src` is reused as the
@@ -67,7 +68,7 @@ internal data class AddMarker(
                 val closeOnMove = popup.closeOnMove?.let { ", closeOnMove: $it" } ?: ""
                 val focusAfterOpen = popup.focusAfterOpen?.let { ", focusAfterOpen: $it" } ?: ""
 
-                val textJson = JsonConfig.json.encodeToString(popup.text)
+                val textJson = popup.text.toJSStringLiteral()
                 val maxWidth = popup.maxWidth?.let { JsonConfig.json.encodeToString("${it}px") }
                 val setMaxWidth =
                     if (maxWidth != null) {
@@ -83,7 +84,7 @@ internal data class AddMarker(
                 const handle${popup.identifier}Event = (eventName) => () => {
                     const lngLat = ${popup.identifier}.getLngLat();
                     const data = {
-                        id: '${popup.identifier}',
+                        id: ${popup.identifier.toJSStringLiteral()},
                         lngLat: {
                             lng: lngLat.lng,
                             lat: lngLat.lat
@@ -163,7 +164,7 @@ internal data class AddMarker(
                 const lngLat = ${marker.identifier}.getLngLat();
                 const point = event && event.point ? { x: event.point.x, y: event.point.y } : null;
                 const data = {
-                    id: '${marker.identifier}',
+                    id: ${marker.identifier.toJSStringLiteral()},
                     lngLat: {
                         lng: lngLat.lng,
                         lat: lngLat.lat
@@ -181,7 +182,7 @@ internal data class AddMarker(
             ${marker.identifier}.getElement().addEventListener('click', (event) => {
                 const lngLat = ${marker.identifier}.getLngLat();
                 const data = {
-                    id: '${marker.identifier}',
+                    id: ${marker.identifier.toJSStringLiteral()},
                     lngLat: {
                         lng: lngLat.lng,
                         lat: lngLat.lat

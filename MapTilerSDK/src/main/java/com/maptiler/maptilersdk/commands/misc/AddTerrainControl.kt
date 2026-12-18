@@ -9,6 +9,7 @@ package com.maptiler.maptilersdk.commands.misc
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.types.MTMapCorner
 
 internal data class AddTerrainControl(
@@ -21,8 +22,8 @@ internal data class AddTerrainControl(
         val positionStr = JsonConfig.json.encodeToString(MTMapCorner.serializer(), position)
         return """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['$id'] = new ${MTBridge.SDK_OBJECT}.MaptilerTerrainControl();
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['$id'], $positionStr);
+            window.mapControls[${id.toJSStringLiteral()}] = new ${MTBridge.SDK_OBJECT}.MaptilerTerrainControl();
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls[${id.toJSStringLiteral()}], $positionStr);
             """.trimIndent()
     }
 }

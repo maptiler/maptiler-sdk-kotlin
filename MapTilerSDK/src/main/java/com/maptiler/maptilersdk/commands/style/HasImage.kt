@@ -9,6 +9,7 @@ package com.maptiler.maptilersdk.commands.style
 import com.maptiler.maptilersdk.bridge.JSString
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class HasImage(
     val identifier: String,
@@ -16,7 +17,6 @@ internal data class HasImage(
     override val isPrimitiveReturnType: Boolean = true
 
     override fun toJS(): JSString {
-        val sanitizedIdentifier = identifier.replace("\\", "\\\\").replace("'", "\\'")
-        return "${MTBridge.MAP_OBJECT}.hasImage('$sanitizedIdentifier');"
+        return "${MTBridge.MAP_OBJECT}.hasImage(${identifier.toJSStringLiteral()});"
     }
 }

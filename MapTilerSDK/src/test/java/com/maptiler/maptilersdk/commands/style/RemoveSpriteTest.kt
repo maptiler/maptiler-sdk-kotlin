@@ -16,7 +16,7 @@ class RemoveSpriteTest {
         val command = RemoveSprite("sprite1")
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.removeSprite('sprite1');",
+            "map.removeSprite(\"sprite1\");",
             command.toJS(),
         )
     }
@@ -26,7 +26,7 @@ class RemoveSpriteTest {
         val command = RemoveSprite("sprite'test")
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.removeSprite('sprite\\'test');",
+            "map.removeSprite(\"sprite'test\");",
             command.toJS(),
         )
     }

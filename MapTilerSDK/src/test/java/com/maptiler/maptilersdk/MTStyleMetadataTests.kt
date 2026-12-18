@@ -32,25 +32,25 @@ class MTStyleMetadataTests {
         val refName = style.getName()
 
         val idCommand = GetIdForReferenceStyle(style)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getId();", idCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getId();", idCommand.toJS())
 
         val nameCommand = GetNameForReferenceStyle(style)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getName();", nameCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getName();", nameCommand.toJS())
 
         val descriptionCommand = GetDescriptionForReferenceStyle(style)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getDescription();", descriptionCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getDescription();", descriptionCommand.toJS())
 
         val fullNameCommand = GetFullNameForReferenceStyle(style)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getFullName();", fullNameCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getFullName();", fullNameCommand.toJS())
 
         val imageURLCommand = GetImageURLForReferenceStyle(style)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getImageURL();", imageURLCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getImageURL();", imageURLCommand.toJS())
 
         val expandedStyleURLCommand = GetExpandedStyleURLForReferenceStyle(style)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getExpandedStyleURL();", expandedStyleURLCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getExpandedStyleURL();", expandedStyleURLCommand.toJS())
 
         val typeCommand = GetTypeForReferenceStyle(style)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getType();", typeCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getType();", typeCommand.toJS())
     }
 
     @Test
@@ -60,25 +60,25 @@ class MTStyleMetadataTests {
         val variantName = variant.value
 
         val idCommand = GetIdForStyleVariant(style, variant)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getVariant('dark').getId();", idCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getVariant(\"dark\").getId();", idCommand.toJS())
 
         val nameCommand = GetNameForStyleVariant(style, variant)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getVariant('dark').getName();", nameCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getVariant(\"dark\").getName();", nameCommand.toJS())
 
         val descriptionCommand = GetDescriptionForStyleVariant(style, variant)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getVariant('dark').getDescription();", descriptionCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getVariant(\"dark\").getDescription();", descriptionCommand.toJS())
 
         val fullNameCommand = GetFullNameForStyleVariant(style, variant)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getVariant('dark').getFullName();", fullNameCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getVariant(\"dark\").getFullName();", fullNameCommand.toJS())
 
         val imageURLCommand = GetImageURLForStyleVariant(style, variant)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getVariant('dark').getImageURL();", imageURLCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getVariant(\"dark\").getImageURL();", imageURLCommand.toJS())
 
         val expandedStyleURLCommand = GetExpandedStyleURLForStyleVariant(style, variant)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getVariant('dark').getExpandedStyleURL();", expandedStyleURLCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getVariant(\"dark\").getExpandedStyleURL();", expandedStyleURLCommand.toJS())
 
         val typeCommand = GetTypeForStyleVariant(style, variant)
-        assertEquals("maptilersdk.MapStyle['STREETS'].getVariant('dark').getType();", typeCommand.toJS())
+        assertEquals("maptilersdk.MapStyle[\"STREETS\"].getVariant(\"dark\").getType();", typeCommand.toJS())
     }
 
     @Test

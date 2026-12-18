@@ -9,8 +9,7 @@ package com.maptiler.maptilersdk.commands.misc
 import com.maptiler.maptilersdk.bridge.JSString
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
-import com.maptiler.maptilersdk.helpers.JsonConfig
-import kotlinx.serialization.builtins.serializer
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class GpxToGeoJSON(
     private val xml: String,
@@ -18,7 +17,7 @@ internal data class GpxToGeoJSON(
     override val isPrimitiveReturnType: Boolean = true
 
     override fun toJS(): JSString {
-        val xmlString: JSString = JsonConfig.json.encodeToString(String.serializer(), xml)
+        val xmlString: JSString = xml.toJSStringLiteral()
         return "JSON.stringify(${MTBridge.SDK_OBJECT}.gpx($xmlString));"
     }
 }
@@ -29,7 +28,7 @@ internal data class KmlToGeoJSON(
     override val isPrimitiveReturnType: Boolean = true
 
     override fun toJS(): JSString {
-        val xmlString: JSString = JsonConfig.json.encodeToString(String.serializer(), xml)
+        val xmlString: JSString = xml.toJSStringLiteral()
         return "JSON.stringify(${MTBridge.SDK_OBJECT}.kml($xmlString));"
     }
 }

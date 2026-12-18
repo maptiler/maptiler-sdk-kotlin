@@ -10,7 +10,7 @@ class SetSpriteTest {
         val command = SetSprite("https://example.com/sprite")
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.setSprite('https://example.com/sprite');",
+            "map.setSprite(\"https://example.com/sprite\");",
             command.toJS(),
         )
     }
@@ -20,7 +20,7 @@ class SetSpriteTest {
         val command = SetSprite("https://example.com/sprite'test")
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.setSprite('https://example.com/sprite\\'test');",
+            "map.setSprite(\"https://example.com/sprite'test\");",
             command.toJS(),
         )
     }

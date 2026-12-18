@@ -89,6 +89,7 @@ import com.maptiler.maptilersdk.offline.MTOfflinePackState
 import com.maptiler.maptilersdk.offline.MTOfflineRegionDefinition
 import com.maptiler.maptilersdk.offline.MTOfflineStorage
 import com.maptiler.maptilersdk.offline.MTOfflineStoragePaths
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -432,26 +433,26 @@ class MTMapViewController(
     suspend fun execute(command: com.maptiler.maptilersdk.bridge.MTCommand): com.maptiler.maptilersdk.bridge.MTBridgeReturnType? =
         bridge?.execute(command)
 
+    /**
+     * Removes the map and releases its WebView. Safe to call more than once.
+     *
+     * Map commands executed afterwards fail with [com.maptiler.maptilersdk.bridge.MTError.BridgeNotLoaded]
+     * until the controller is attached to a map view again, which loads the map anew.
+     */
     fun destroy() {
-        try {
-            webViewExecutor?.getAttachableWebView()?.evaluateJavascript(
-                com.maptiler.maptilersdk.commands.misc.Remove().toJS(),
-                null,
-            )
-        } catch (e: Exception) {
-            com.maptiler.maptilersdk.logging.MTLogger.log(
-                "Failed to evaluate remove command: ${e.message}",
-                com.maptiler.maptilersdk.logging.MTLogType.WARNING,
-            )
-        }
-        webViewExecutor?.destroy()
+        webViewExecutor?.destroy(com.maptiler.maptilersdk.commands.misc.Remove().toJS())
+
+        isMapReady = false
+        offlinePackLoadState.onMapReset()
+        // Release the scope of the detached view; the next view binds its own.
+        coroutineScope = null
     }
 
     internal fun setWebView(webView: WebView) {
         webViewExecutor?.setWebView(webView)
     }
 
-    internal fun getAttachableWebView(): WebView = webViewExecutor?.getAttachableWebView()!!
+    internal fun getAttachableWebView(): WebView = webViewExecutor!!.getAttachableWebView()
 
     override fun onWebViewReplaced(
         oldWebView: WebView,
@@ -2123,5 +2124,14 @@ class MTMapViewController(
     internal companion object {
         const val INVALID_API_KEY_MESSAGE =
             "Map Init Failed - API key is invalid or not authorized! Check MTConfig.apiKey."
+
+        /**
+         * Logs failures of map commands launched on the scope bound by a map view,
+         * so that a failed command neither crashes the app nor cancels the other map work.
+         */
+        val commandExceptionHandler =
+            CoroutineExceptionHandler { _, error ->
+                MTLogger.log("Map command failed: ${error::class.simpleName}: ${error.message}", MTLogType.ERROR)
+            }
     }
 }

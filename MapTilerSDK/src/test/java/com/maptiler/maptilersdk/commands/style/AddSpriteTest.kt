@@ -17,7 +17,7 @@ class AddSpriteTest {
         val command = AddSprite("sprite1", URL("https://example.com/sprite"))
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.addSprite('sprite1', 'https://example.com/sprite');",
+            "map.addSprite(\"sprite1\", \"https://example.com/sprite\");",
             command.toJS(),
         )
     }
@@ -27,7 +27,7 @@ class AddSpriteTest {
         val command = AddSprite("sprite'test", URL("https://example.com/sprite"))
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.addSprite('sprite\\'test', 'https://example.com/sprite');",
+            "map.addSprite(\"sprite'test\", \"https://example.com/sprite\");",
             command.toJS(),
         )
     }
@@ -37,7 +37,7 @@ class AddSpriteTest {
         val command = AddSprite("sprite\\test", URL("https://example.com/sprite"))
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.addSprite('sprite\\\\test', 'https://example.com/sprite');",
+            "map.addSprite(\"sprite\\\\test\", \"https://example.com/sprite\");",
             command.toJS(),
         )
     }
@@ -47,7 +47,7 @@ class AddSpriteTest {
         val command = AddSprite("sprite1", URL("file:///android_asset/sprite.png"))
         assertFalse(command.isPrimitiveReturnType)
         assertEquals(
-            "map.addSprite('sprite1', 'file:///android_asset/sprite.png');",
+            "map.addSprite(\"sprite1\", \"file:///android_asset/sprite.png\");",
             command.toJS(),
         )
     }

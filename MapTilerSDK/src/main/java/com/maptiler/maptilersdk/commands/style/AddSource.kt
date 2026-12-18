@@ -11,6 +11,7 @@ import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
 import com.maptiler.maptilersdk.helpers.formatUrlForJs
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource
 import com.maptiler.maptilersdk.map.style.source.MTImageSource
 import com.maptiler.maptilersdk.map.style.source.MTRasterDEMSource
@@ -57,7 +58,7 @@ internal data class AddSource(
         props += "bounds: ${source.bounds.contentToString()}"
 
         if (source.url != null) {
-            props += "url: '${source.url!!}'"
+            props += "url: ${source.url!!.toString().toJSStringLiteral()}"
         } else if (source.tiles != null) {
             val urls: List<String> = source.tiles!!.map { it.toString() }
             val tilesString: JSString = JsonConfig.json.encodeToString(urls)
@@ -65,13 +66,13 @@ internal data class AddSource(
         }
 
         if (source.attribution != null) {
-            props += "attribution: '${source.attribution}'"
+            props += "attribution: ${source.attribution!!.toJSStringLiteral()}"
         }
 
         val propsString = props.joinToString(",\n            ")
 
         return """
-        ${MTBridge.MAP_OBJECT}.addSource('${source.identifier}', {
+        ${MTBridge.MAP_OBJECT}.addSource(${source.identifier.toJSStringLiteral()}, {
             $propsString
         });
         """
@@ -104,7 +105,7 @@ internal data class AddSource(
             }
 
         val jsSourceString = JsonConfig.json.encodeToString(JsonObject.serializer(), obj)
-        return "${MTBridge.MAP_OBJECT}.addSource('${source.identifier}', $jsSourceString);"
+        return "${MTBridge.MAP_OBJECT}.addSource(${source.identifier.toJSStringLiteral()}, $jsSourceString);"
     }
 
     // shared helper in helpers package
@@ -121,19 +122,19 @@ internal data class AddSource(
         props += "bounds: ${source.bounds.contentToString()}"
 
         if (source.url != null) {
-            props += "url: '${source.url!!}'"
+            props += "url: ${source.url!!.toString().toJSStringLiteral()}"
         } else if (source.tiles != null) {
             val urls: List<String> = source.tiles!!.map { it.toString() }
             val tilesString: JSString = JsonConfig.json.encodeToString(urls)
             props += "tiles: $tilesString"
         }
 
-        source.attribution?.let { props += "attribution: '$it'" }
+        source.attribution?.let { props += "attribution: ${it.toJSStringLiteral()}" }
 
         val propsString = props.joinToString(",\n            ")
 
         return """
-        ${MTBridge.MAP_OBJECT}.addSource('${source.identifier}', {
+        ${MTBridge.MAP_OBJECT}.addSource(${source.identifier.toJSStringLiteral()}, {
             $propsString
         });
         """
@@ -150,19 +151,19 @@ internal data class AddSource(
         props += "encoding: '${source.encoding}'"
 
         if (source.url != null) {
-            props += "url: '${source.url!!}'"
+            props += "url: ${source.url!!.toString().toJSStringLiteral()}"
         } else if (source.tiles != null) {
             val urls: List<String> = source.tiles!!.map { it.toString() }
             val tilesString: JSString = JsonConfig.json.encodeToString(urls)
             props += "tiles: $tilesString"
         }
 
-        source.attribution?.let { props += "attribution: '$it'" }
+        source.attribution?.let { props += "attribution: ${it.toJSStringLiteral()}" }
 
         val propsString = props.joinToString(",\n            ")
 
         return """
-        ${MTBridge.MAP_OBJECT}.addSource('${source.identifier}', {
+        ${MTBridge.MAP_OBJECT}.addSource(${source.identifier.toJSStringLiteral()}, {
             $propsString
         });
         """
@@ -175,11 +176,11 @@ internal data class AddSource(
 
         val props = mutableListOf<String>()
         props += "type: '${source.type}'"
-        props += "url: '${source.url}'"
+        props += "url: ${source.url.toString().toJSStringLiteral()}"
         props += "coordinates: $coordsString"
 
         val propsString = props.joinToString(", ")
-        return "${MTBridge.MAP_OBJECT}.addSource('${source.identifier}', { $propsString });"
+        return "${MTBridge.MAP_OBJECT}.addSource(${source.identifier.toJSStringLiteral()}, { $propsString });"
     }
 
     private fun handleMTVideoSource(source: MTVideoSource): JSString {
@@ -197,6 +198,6 @@ internal data class AddSource(
         props += "coordinates: $coordsString"
 
         val propsString = props.joinToString(", ")
-        return "${MTBridge.MAP_OBJECT}.addSource('${source.identifier}', { $propsString });"
+        return "${MTBridge.MAP_OBJECT}.addSource(${source.identifier.toJSStringLiteral()}, { $propsString });"
     }
 }

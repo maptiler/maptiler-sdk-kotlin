@@ -19,7 +19,7 @@ class InitializeMapTest {
                 "\"navigationControl\":false,\"projectionControl\":false,\"scaleControl\":false," +
                 "\"terrainControl\":false,\"prewarm\":true,\"isSessionLogicEnabled\":true}"
         val expected =
-            "maptilersdk.prewarm(); initializeMap('apikey', maptilersdk.MapStyle.STREETS, " +
+            "maptilersdk.prewarm(); initializeMap(\"apikey\", maptilersdk.MapStyle.STREETS, " +
                 "$expectedOptionsStr, true, 'CAMERA_ONLY', 20, false, true, true); if (typeof map !== 'undefined' " +
                 "&& map.telemetry) { map.telemetry.registerModule('maptiler-sdk-android', " +
                 "'${MTConfig.VERSION}'); }"
@@ -36,7 +36,7 @@ class InitializeMapTest {
                 "\"navigationControl\":false,\"projectionControl\":false,\"scaleControl\":false," +
                 "\"terrainControl\":false,\"prewarm\":false,\"isSessionLogicEnabled\":true}"
         val expected =
-            "initializeMap('apikey', maptilersdk.MapStyle.STREETS, " +
+            "initializeMap(\"apikey\", maptilersdk.MapStyle.STREETS, " +
                 "$expectedOptionsStr, true, 'CAMERA_ONLY', 20, false, true, true); if (typeof map !== 'undefined' " +
                 "&& map.telemetry) { map.telemetry.registerModule('maptiler-sdk-android', " +
                 "'${MTConfig.VERSION}'); }"

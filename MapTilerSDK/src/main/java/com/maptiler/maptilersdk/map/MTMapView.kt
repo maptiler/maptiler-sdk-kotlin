@@ -34,6 +34,9 @@ import com.maptiler.maptilersdk.map.style.MTMapReferenceStyle
 import com.maptiler.maptilersdk.map.style.MTMapStyleVariant
 import com.maptiler.maptilersdk.map.style.MTStyle
 import com.maptiler.maptilersdk.map.types.MTData
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Object representing the map on the screen.
@@ -78,7 +81,14 @@ fun MTMapView(
             isMapReady.value = false
             webView = newWebView
         }
-        controller.bind(scope)
+        // Cancelled with the composition; a failed map command is logged instead of cancelling the others.
+        val mapCoroutineScope =
+            CoroutineScope(
+                scope.coroutineContext +
+                    SupervisorJob(scope.coroutineContext[Job]) +
+                    MTMapViewController.commandExceptionHandler,
+            )
+        controller.bind(mapCoroutineScope)
         controller.options = options
 
         val style = MTStyle(referenceStyle, styleVariant)
@@ -87,6 +97,8 @@ fun MTMapView(
 
     DisposableEffect(Unit) {
         onDispose {
+            controller.onInvalidAPIKey = null
+            controller.onWebViewReplaced = null
             controller.destroy()
         }
     }

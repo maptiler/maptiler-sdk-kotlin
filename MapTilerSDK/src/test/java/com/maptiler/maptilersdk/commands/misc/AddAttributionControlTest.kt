@@ -25,8 +25,8 @@ class AddAttributionControlTest {
         val expectedJS =
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['attr1'] = new ${MTBridge.SDK_OBJECT}.AttributionControl({});
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['attr1'], "bottom-right");
+            window.mapControls["attr1"] = new ${MTBridge.SDK_OBJECT}.AttributionControl({});
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["attr1"], "bottom-right");
             """.trimIndent()
         assertEquals(expectedJS, command.toJS())
     }
@@ -43,8 +43,8 @@ class AddAttributionControlTest {
         val expectedJS =
             """
             if (!window.mapControls) window.mapControls = {};
-            window.mapControls['attr1'] = new ${MTBridge.SDK_OBJECT}.AttributionControl({"compact":true,"customAttribution":"Custom Text"});
-            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['attr1'], "top-left");
+            window.mapControls["attr1"] = new ${MTBridge.SDK_OBJECT}.AttributionControl({"compact":true,"customAttribution":"Custom Text"});
+            ${MTBridge.MAP_OBJECT}.addControl(window.mapControls["attr1"], "top-left");
             """.trimIndent()
         assertEquals(expectedJS, command.toJS())
     }

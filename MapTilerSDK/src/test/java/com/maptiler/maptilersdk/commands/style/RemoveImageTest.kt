@@ -21,7 +21,7 @@ class RemoveImageTest {
 
         val js = command.toJS()
 
-        assertEquals("${MTBridge.MAP_OBJECT}.style.removeImage('$name');", js)
+        assertEquals("${MTBridge.MAP_OBJECT}.style.removeImage(\"$name\");", js)
     }
 
     @Test
@@ -31,6 +31,6 @@ class RemoveImageTest {
 
         val js = command.toJS()
 
-        assertEquals("${MTBridge.MAP_OBJECT}.style.removeImage('my\\'image\\\\with\\'quotes');", js)
+        assertEquals("${MTBridge.MAP_OBJECT}.style.removeImage(\"my'image\\\\with'quotes\");", js)
     }
 }

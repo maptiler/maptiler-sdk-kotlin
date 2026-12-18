@@ -9,6 +9,7 @@ package com.maptiler.maptilersdk.commands.style
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.dsl.PropertyValue
 import kotlinx.serialization.encodeToString
 
@@ -34,8 +35,8 @@ internal data class GetLayerProperty(
     override val isPrimitiveReturnType: Boolean = true
 
     override fun toJS(): String {
-        val id = JsonConfig.json.encodeToString(layerId)
-        val property = JsonConfig.json.encodeToString(name)
+        val id = layerId.toJSStringLiteral()
+        val property = name.toJSStringLiteral()
 
         return "(function() {" +
             " var m = ${MTBridge.MAP_OBJECT};" +
@@ -59,7 +60,7 @@ internal data class SetPropertyForLayers(
 
     override fun toJS(): String {
         val ids = JsonConfig.json.encodeToString(layerIds)
-        val property = JsonConfig.json.encodeToString(name)
+        val property = name.toJSStringLiteral()
 
         return "(function(ids, value) {" +
             " var m = ${MTBridge.MAP_OBJECT};" +

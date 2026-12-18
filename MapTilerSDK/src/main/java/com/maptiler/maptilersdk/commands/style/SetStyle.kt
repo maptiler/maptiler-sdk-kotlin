@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.MTMapReferenceStyle
 import com.maptiler.maptilersdk.map.style.MTMapStyleVariant
 
@@ -23,7 +24,7 @@ internal data class SetStyle(
 
         val styleString =
             if (referenceStyle.isCustom()) {
-                "'$referenceStyleName'"
+                referenceStyleName.toJSStringLiteral()
             } else {
                 val style =
                     if (styleVariant != null) {

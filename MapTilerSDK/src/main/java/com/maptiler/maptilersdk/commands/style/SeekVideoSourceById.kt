@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class SeekVideoSourceById(
     val sourceId: String,
@@ -15,5 +16,5 @@ internal data class SeekVideoSourceById(
 ) : MTCommand {
     override val isPrimitiveReturnType: Boolean = false
 
-    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.getSource('$sourceId').seek($seconds);"
+    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.getSource(${sourceId.toJSStringLiteral()}).seek($seconds);"
 }

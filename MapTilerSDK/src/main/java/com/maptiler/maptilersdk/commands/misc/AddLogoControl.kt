@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.misc
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class AddLogoControl(
     val id: String,
@@ -17,7 +18,7 @@ internal data class AddLogoControl(
     override fun toJS(): String =
         """
         if (!window.mapControls) window.mapControls = {};
-        window.mapControls['$id'] = new ${MTBridge.SDK_OBJECT}.MaptilerLogoControl();
-        ${MTBridge.MAP_OBJECT}.addControl(window.mapControls['$id']);
+        window.mapControls[${id.toJSStringLiteral()}] = new ${MTBridge.SDK_OBJECT}.MaptilerLogoControl();
+        ${MTBridge.MAP_OBJECT}.addControl(window.mapControls[${id.toJSStringLiteral()}]);
         """.trimIndent()
 }

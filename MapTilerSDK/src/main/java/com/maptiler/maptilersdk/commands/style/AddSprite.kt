@@ -9,6 +9,7 @@ package com.maptiler.maptilersdk.commands.style
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.formatUrlForJs
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import java.net.URL
 
 internal data class AddSprite(
@@ -18,9 +19,9 @@ internal data class AddSprite(
     override val isPrimitiveReturnType: Boolean = false
 
     override fun toJS(): String {
-        val sanitizedIdentifier = identifier.replace("\\", "\\\\").replace("'", "\\'")
-        val formattedUrl = formatUrlForJs(spriteUrl)
+        val identifierLiteral = identifier.toJSStringLiteral()
+        val urlLiteral = formatUrlForJs(spriteUrl).toJSStringLiteral()
 
-        return "${MTBridge.MAP_OBJECT}.addSprite('$sanitizedIdentifier', '$formattedUrl');"
+        return "${MTBridge.MAP_OBJECT}.addSprite($identifierLiteral, $urlLiteral);"
     }
 }

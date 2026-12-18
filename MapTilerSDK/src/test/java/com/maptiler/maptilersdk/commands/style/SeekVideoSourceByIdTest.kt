@@ -22,6 +22,6 @@ class SeekVideoSourceByIdTest {
 
         val js = command.toJS()
 
-        assertEquals("${MTBridge.MAP_OBJECT}.getSource('$sourceId').seek($seconds);", js)
+        assertEquals("${MTBridge.MAP_OBJECT}.getSource(\"$sourceId\").seek($seconds);", js)
     }
 }

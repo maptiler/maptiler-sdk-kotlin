@@ -11,6 +11,7 @@ import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
 import com.maptiler.maptilersdk.helpers.ImageHelper
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 import com.maptiler.maptilersdk.map.style.layer.MTLayer
 import com.maptiler.maptilersdk.map.style.layer.circle.MTCircleLayer
 import com.maptiler.maptilersdk.map.style.layer.fill.MTFillLayer
@@ -54,16 +55,17 @@ internal data class AddLayer(
 
         if (layer.icon != null) {
             val encoded = ImageHelper.encodeImageWithMime(layer.icon!!)
+            val imageName = "icon${layer.identifier}".toJSStringLiteral()
 
             // Wrap in an IIFE and use a local variable name to avoid issues when
-            // layer identifiers contain characters that are invalid in JS identifiers (e.g., hyphens).
+            // layer identifiers contain characters that are invalid in variable names (e.g., hyphens).
             // Keep the image name used in the style as 'icon{identifier}' as before.
             return """
                 (function() {
                     const __mtImg = new Image();
                     __mtImg.src = 'data:${encoded.mimeType};base64,${encoded.base64}';
                     __mtImg.onload = function() {
-                        ${MTBridge.MAP_OBJECT}.addImage('icon${layer.identifier}', __mtImg);
+                        ${MTBridge.MAP_OBJECT}.addImage($imageName, __mtImg);
                         ${MTBridge.MAP_OBJECT}.addLayer($layerString);
                     };
                 })();

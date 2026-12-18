@@ -42,7 +42,7 @@ class UpdateImageTest {
         val identifier = "my-image"
         val js = UpdateImage(identifier, bmp).toJS()
 
-        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.updateImage('$identifier', __mtImg);"))
+        assertTrue(js.contains("${MTBridge.MAP_OBJECT}.updateImage(\"$identifier\", __mtImg);"))
         assertTrue(js.contains("data:image/png;base64,UPDATED_IMG_DATA"))
         assertTrue(js.contains("__mtImg.src = 'data:image/png;base64,UPDATED_IMG_DATA';"))
     }

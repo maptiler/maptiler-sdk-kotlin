@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.commands.style
 
 import com.maptiler.maptilersdk.bridge.MTBridge
 import com.maptiler.maptilersdk.bridge.MTCommand
+import com.maptiler.maptilersdk.helpers.toJSStringLiteral
 
 internal data class SetSprite(
     val spriteUrl: String,
@@ -15,7 +16,6 @@ internal data class SetSprite(
     override val isPrimitiveReturnType: Boolean = false
 
     override fun toJS(): String {
-        val formattedUrl = spriteUrl.replace("'", "\\'")
-        return "${MTBridge.MAP_OBJECT}.setSprite('$formattedUrl');"
+        return "${MTBridge.MAP_OBJECT}.setSprite(${spriteUrl.toJSStringLiteral()});"
     }
 }
