@@ -67,7 +67,8 @@ fun MTCustomAnnotationView(
     val scope = rememberCoroutineScope()
     val positionPx = remember { mutableStateOf(IntOffset.Zero) }
     val contentSizePx = remember { mutableStateOf(IntSize.Zero) }
-    val isVisible = remember { mutableStateOf(true) }
+    // Hidden until the first projection so the content never flashes at the container origin.
+    val isVisible = remember { mutableStateOf(false) }
     val density = LocalDensity.current.density
 
     fun anchorAdjustment(size: IntSize): IntOffset =
@@ -85,6 +86,9 @@ fun MTCustomAnnotationView(
         }
 
     fun recalculatePosition() {
+        // Before the map is ready the bridge cannot project coordinates; ON_READY triggers the first pass.
+        if (!controller.isMapReady) return
+
         scope.launch {
             val projectedDeferred = async { controller.project(coordinates) }
             val boundsDeferred = async { controller.getBounds() }
@@ -130,8 +134,10 @@ fun MTCustomAnnotationView(
                     data: MTData?,
                 ) {
                     when (event) {
+                        MTEvent.ON_READY,
                         MTEvent.ON_MOVE,
                         MTEvent.ON_ZOOM,
+                        MTEvent.ON_RESIZE,
                         -> recalculatePosition()
                         else -> Unit
                     }

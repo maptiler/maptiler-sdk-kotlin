@@ -84,8 +84,9 @@ internal class MTOfflineResourcePlan(
         val storesFlippedY = definition.geometry is MTOfflineRegionGeometry.BoundingBox
 
         for (sourcePlan in sources) {
-            val template = sourcePlan.source.tileUrlTemplate
-            val ext = detectExtension(template, sourcePlan.source.type)
+            // Manifests are stored on disk, so URLs are kept without credentials; downloads add them back.
+            val template = MTURLNormalizer.removingCredentials(sourcePlan.source.tileUrlTemplate)
+            val ext = tileExtension(sourcePlan.source)
             val isTms = template.contains("{-y}")
 
             for (coverage in sourcePlan.coverages) {
@@ -109,7 +110,7 @@ internal class MTOfflineResourcePlan(
     }
 
     fun glyphResources(): List<MTMapResource> {
-        val template = metadata.glyphsTemplate ?: return emptyList()
+        val template = metadata.glyphsTemplate?.let(MTURLNormalizer::removingCredentials) ?: return emptyList()
         val ranges = definition.glyphRanges.ranges
 
         return metadata.fontStacks.flatMap { fontStack ->
@@ -127,6 +128,7 @@ internal class MTOfflineResourcePlan(
     fun spriteResources(): List<MTMapResource> {
         val resources = mutableListOf<MTMapResource>()
         for (sprite in metadata.sprites) {
+            val spriteUrl = MTURLNormalizer.removingCredentials(sprite.url)
             for (variant in listOf("", "@2x")) {
                 for (format in listOf(".json", ".png")) {
                     val filename =
@@ -135,7 +137,7 @@ internal class MTOfflineResourcePlan(
                         } else {
                             "sprite-${sprite.id}$variant$format"
                         }
-                    resources.add(MTMapResource(url = "${sprite.url}$variant$format", destinationPath = filename))
+                    resources.add(MTMapResource(url = "$spriteUrl$variant$format", destinationPath = filename))
                 }
             }
         }
@@ -165,22 +167,38 @@ internal class MTOfflineResourcePlan(
         }
 
         /**
-         * The file extension tiles of a source are stored under. Terrain tile URLs carry no extension, but
-         * the offline style serves `raster-dem` sources as `.webp`, so they are stored that way too.
+         * The file extension the tiles of a source are stored with. The TileJSON format comes first, then the
+         * template's extension (MapTiler templates no longer have one), then a default for the source type.
          */
-        fun detectExtension(
-            template: String,
-            type: String? = null,
-        ): String {
-            val lower = template.lowercase()
-            return when {
-                lower.contains(".png") -> "png"
-                lower.contains(".jpg") || lower.contains(".jpeg") -> "jpg"
-                lower.contains(".webp") -> "webp"
-                type == "raster-dem" -> "webp"
-                else -> "pbf"
+        fun tileExtension(source: MTOfflineSourceMetadata): String =
+            source.format?.let(::normalizedExtension)
+                ?: detectExtension(source.tileUrlTemplate)
+                ?: when (source.type) {
+                    "raster" -> "png"
+                    "raster-dem" -> "webp"
+                    else -> "pbf"
+                }
+
+        /**
+         * The extension of the template's path, ignoring its query, or null if it has no known tile extension.
+         */
+        fun detectExtension(template: String): String? {
+            val path = template.substringBefore('?')
+            val fileName = path.substringAfterLast('/')
+            if (!fileName.contains('.')) {
+                return null
             }
+            return normalizedExtension(fileName.substringAfterLast('.'))
         }
+
+        fun normalizedExtension(format: String): String? =
+            when (format.lowercase()) {
+                "pbf", "mvt" -> "pbf"
+                "jpg", "jpeg" -> "jpg"
+                "png" -> "png"
+                "webp" -> "webp"
+                else -> null
+            }
     }
 }
 

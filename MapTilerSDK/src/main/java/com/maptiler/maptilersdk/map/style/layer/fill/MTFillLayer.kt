@@ -14,7 +14,6 @@ import com.maptiler.maptilersdk.map.style.layer.MTLayerVisibility
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Serializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -254,7 +253,6 @@ internal data class MTFillPaint(
     var translateAnchor: MTFillTranslateAnchor? = MTFillTranslateAnchor.MAP,
 )
 
-@Serializer(forClass = Int::class)
 object ColorAsHexSerializer : KSerializer<Int> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("ColorAsHex", PrimitiveKind.STRING)

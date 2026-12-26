@@ -13,19 +13,27 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import java.util.UUID
 
 /**
  * Manages background downloading using WorkManager.
  */
 internal object MTOfflineBackgroundManager {
     /**
+     * The unique work name of a pack's background download.
+     */
+    fun uniqueWorkName(packId: String): String = "offline_pack_$packId"
+
+    /**
      * Enqueues download tasks to be processed in the background.
+     *
+     * @return The id of the enqueued work.
      */
     fun enqueue(
         context: Context,
         packId: String,
         tasks: List<MTDownloadTask>,
-    ) {
+    ): UUID {
         val workManager = WorkManager.getInstance(context)
 
         val constraints =
@@ -46,10 +54,11 @@ internal object MTOfflineBackgroundManager {
                 .build()
 
         workManager.enqueueUniqueWork(
-            "offline_pack_$packId",
+            uniqueWorkName(packId),
             ExistingWorkPolicy.REPLACE,
             workRequest,
         )
+        return workRequest.id
     }
 
     /**
@@ -60,6 +69,6 @@ internal object MTOfflineBackgroundManager {
         packId: String,
     ) {
         val workManager = WorkManager.getInstance(context)
-        workManager.cancelUniqueWork("offline_pack_$packId")
+        workManager.cancelUniqueWork(uniqueWorkName(packId))
     }
 }

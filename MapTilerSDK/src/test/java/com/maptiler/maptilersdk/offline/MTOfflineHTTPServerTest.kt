@@ -116,6 +116,39 @@ class MTOfflineHTTPServerTest {
         assertEquals(200, response)
     }
 
+    @Test
+    fun testRequestsWithoutSecretPrefixAreRejected() {
+        val context = mockk<Context>()
+        every { context.applicationContext } returns context
+
+        MTOfflineHTTPServer.start(context, preferredPort = 0)
+        assertEquals(200, awaitHealthResponse())
+
+        val baseURL = MTOfflineHTTPServer.baseURLString()
+        val origin = baseURL.substringBeforeLast('/')
+        for (path in listOf("/health", "/offline/pack/style.json", "/wrong-token/health")) {
+            val connection = URL("$origin$path").openConnection() as HttpURLConnection
+            try {
+                assertEquals("$path must not be served", 404, connection.responseCode)
+            } finally {
+                connection.disconnect()
+            }
+        }
+    }
+
+    @Test
+    fun testSecretPrefixChangesOnRestart() {
+        val context = mockk<Context>()
+        every { context.applicationContext } returns context
+
+        MTOfflineHTTPServer.start(context, preferredPort = 0)
+        val first = MTOfflineHTTPServer.baseURLString()
+        MTOfflineHTTPServer.stop()
+        MTOfflineHTTPServer.start(context, preferredPort = 0)
+
+        assertNotEquals(first.substringAfterLast('/'), MTOfflineHTTPServer.baseURLString().substringAfterLast('/'))
+    }
+
     private fun awaitHealthResponse(): Int {
         val deadline = System.currentTimeMillis() + CONNECT_TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {

@@ -96,6 +96,9 @@ class MTCustomAnnotationViewClassic(
             mapView.bringChildToFront(this)
         }
 
+        // Hidden until the first projection so the view never flashes at the container origin.
+        visibility = View.INVISIBLE
+
         // Position once attached
         post { recalculatePosition() }
     }
@@ -121,6 +124,8 @@ class MTCustomAnnotationViewClassic(
 
     private fun recalculatePosition() {
         val ctrl = controller ?: return
+        // Before the map is ready the bridge cannot project coordinates; ON_READY triggers the first pass.
+        if (!ctrl.isMapReady) return
         val dm = resources.displayMetrics
         val density = dm.density
 
@@ -169,8 +174,10 @@ class MTCustomAnnotationViewClassic(
         data: MTData?,
     ) {
         when (event) {
+            MTEvent.ON_READY,
             MTEvent.ON_MOVE,
             MTEvent.ON_ZOOM,
+            MTEvent.ON_RESIZE,
             -> recalculatePosition()
             else -> Unit
         }

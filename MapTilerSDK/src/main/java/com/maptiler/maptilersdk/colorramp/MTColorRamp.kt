@@ -24,6 +24,7 @@ import com.maptiler.maptilersdk.commands.colorramp.SetColorRampStops
 import com.maptiler.maptilersdk.commands.colorramp.SetColorRampStopsInPlace
 import com.maptiler.maptilersdk.commands.colorramp.TransparentStartColorRamp
 import com.maptiler.maptilersdk.helpers.JsonConfig
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -350,6 +351,7 @@ class MTColorRamp internal constructor(
     }
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 internal object MTColorRampSerializer : KSerializer<MTColorRamp> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("MTColorRamp", PrimitiveKind.STRING)

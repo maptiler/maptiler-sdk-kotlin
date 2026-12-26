@@ -12,6 +12,7 @@ import com.maptiler.maptilersdk.map.style.layer.MTLayerType
 import com.maptiler.maptilersdk.map.style.layer.MTLayerVisibility
 import com.maptiler.maptilersdk.map.style.layer.fill.ColorAsHexSerializer
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -21,6 +22,7 @@ import kotlinx.serialization.Transient
  * rendered beneath all other map content. If the background layer is transparent or omitted,
  * any area not covered by another layer is transparent.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 class MTBackgroundLayer : MTLayer {
     /**

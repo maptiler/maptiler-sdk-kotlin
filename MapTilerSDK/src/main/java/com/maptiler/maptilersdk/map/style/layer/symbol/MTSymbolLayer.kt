@@ -17,6 +17,7 @@ import com.maptiler.maptilersdk.map.style.layer.MTLayerType
 import com.maptiler.maptilersdk.map.style.layer.MTLayerVisibility
 import com.maptiler.maptilersdk.map.types.MTPoint
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -27,6 +28,7 @@ import kotlinx.serialization.json.buildJsonArray
 /**
  * The symbol style that layer renders icon and text labels at points or along lines on a map.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 class MTSymbolLayer : MTLayer {
     /**

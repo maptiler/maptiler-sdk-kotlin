@@ -66,9 +66,9 @@ data class PackMeasurement(
     val total: PackBytes get() = tiles + overhead + packFiles
 
     companion object {
-        /** Measures a pack directory (filesDir/MapTilerSDK/Offline/<pack id>). */
+        /** Measures a pack directory (noBackupFilesDir/MapTilerSDK/Offline/<pack id>). */
         fun measure(context: Context, packId: String): PackMeasurement {
-            val directory = File(context.filesDir, "MapTilerSDK/Offline/$packId")
+            val directory = File(context.noBackupFilesDir, "MapTilerSDK/Offline/$packId")
             var tiles = PackBytes()
             var overhead = PackBytes()
             var packFiles = PackBytes()

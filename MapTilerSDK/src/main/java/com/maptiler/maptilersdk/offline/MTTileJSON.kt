@@ -44,6 +44,10 @@ internal data class MTTileJSON(
     val tileSizeAlt2: Int? = null,
     @SerialName("tilesize")
     val tileSizeAlt3: Int? = null,
+    /**
+     * The tile format, e.g. "pbf", "jpg", "png" or "webp".
+     */
+    val format: String? = null,
 ) {
     /**
      * The resolved tile size.

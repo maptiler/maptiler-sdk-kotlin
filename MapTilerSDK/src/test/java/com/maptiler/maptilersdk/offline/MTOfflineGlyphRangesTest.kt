@@ -98,6 +98,7 @@ class MTOfflineGlyphRangesTest {
     fun testMissingGlyphRangeResolvesToEmptyResponse() {
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns java.nio.file.Files.createTempDirectory("router").toFile()
+        every { context.noBackupFilesDir } returns java.nio.file.Files.createTempDirectory("router").toFile()
         val router = MTOfflineRouter(context)
         val glyphs = router.resolve("/offline/pack/glyphs/Roboto%20Regular,Noto%20Sans%20Regular/19968-20223.pbf")
         assertEquals(MTOfflineRouter.ResolvedResource(null, "application/x-protobuf"), glyphs)

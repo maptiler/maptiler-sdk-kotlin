@@ -66,7 +66,10 @@ internal class MTLocalPlanner(
 
         return MTManifest(
             metadata = metadata,
-            style = styleMetadata.styleUrl?.let { MTMapResource(url = it, destinationPath = "style.json") },
+            style =
+                styleMetadata.styleUrl?.let {
+                    MTMapResource(url = MTURLNormalizer.removingCredentials(it), destinationPath = "style.json")
+                },
             tiles = plan.tileResources(),
             glyphs = plan.glyphResources(),
             sprites = plan.spriteResources(),

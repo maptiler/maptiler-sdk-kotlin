@@ -25,6 +25,8 @@ data class MTOfflineSourceMetadata(
     val minZoom: Int,
     /** The maximum zoom level provided by the source. */
     val maxZoom: Int,
+    /** The tile format declared by the source's TileJSON (`pbf`, `jpg`, `png`, `webp`), if any. */
+    val format: String? = null,
 )
 
 /**

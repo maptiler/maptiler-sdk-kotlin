@@ -93,6 +93,7 @@ internal class MTOfflineMetadataResolver(
             tileUrlTemplate = tileJson.preferredTileUrlTemplate ?: throw MTOfflineError.InvalidRegion,
             minZoom = tileJson.minzoom,
             maxZoom = tileJson.maxzoom,
+            format = tileJson.format,
         )
     }
 

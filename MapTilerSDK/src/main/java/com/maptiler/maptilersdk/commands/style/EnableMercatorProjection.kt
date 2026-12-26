@@ -12,5 +12,5 @@ import com.maptiler.maptilersdk.bridge.MTCommand
 internal class EnableMercatorProjection : MTCommand {
     override val isPrimitiveReturnType: Boolean = false
 
-    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.enableMercatorProjection();"
+    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.setProjection('mercator');"
 }

@@ -111,10 +111,10 @@ dependencies {
 }
 
 // Generate a javadoc jar from Dokka HTML output (required by Maven Central)
-val dokkaHtml by tasks.existing(org.jetbrains.dokka.gradle.DokkaTask::class)
+val dokkaHtml =
+    tasks.named<org.jetbrains.dokka.gradle.tasks.DokkaGeneratePublicationTask>("dokkaGeneratePublicationHtml")
 
 tasks.register<org.gradle.jvm.tasks.Jar>("javadocJar") {
-    dependsOn(dokkaHtml)
     from(dokkaHtml.flatMap { it.outputDirectory })
     archiveClassifier.set("javadoc")
 }
