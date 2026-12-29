@@ -8,17 +8,17 @@ package com.maptiler.maptilersdk.location
 
 import android.Manifest
 import android.content.Context
-import android.location.Criteria
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.MainThread
 import androidx.annotation.RequiresPermission
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.maptiler.maptilersdk.logging.MTLogType
 import com.maptiler.maptilersdk.logging.MTLogger
 
@@ -137,62 +137,34 @@ class MTLocationManager(
         }
 
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                // Prefer GPS if possible; fall back to network.
-                val provider =
-                    singleUpdateProvider(
-                        hasFinePermission = context.hasFineLocationPermission(),
-                        isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER),
-                        isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER),
-                    )
-
-                if (provider == null) {
-                    MTLogger.log(NO_PROVIDER_MESSAGE, MTLogType.WARNING)
-                    mainHandler.post { delegate?.didFailWithError(IllegalStateException(NO_PROVIDER_MESSAGE)) }
-                    return
-                }
-
-                val cancellation = CancellationSignal()
-                locationManager.getCurrentLocation(
-                    provider,
-                    cancellation,
-                    androidx.core.content.ContextCompat
-                        .getMainExecutor(context),
-                ) { location ->
-                    if (location != null) {
-                        mainHandler.post { delegate?.didUpdateLocation(location) }
-                    } else {
-                        mainHandler.post {
-                            delegate?.didFailWithError(IllegalStateException("Location is null"))
-                        }
-                    }
-                }
-            } else {
-                // API < 30: request single update via criteria
-                val criteria =
-                    Criteria().apply {
-                        accuracy = Criteria.ACCURACY_FINE
-                    }
-                locationManager.requestSingleUpdate(
-                    criteria,
-                    object : LocationListener {
-                        override fun onLocationChanged(location: Location) {
-                            mainHandler.post { delegate?.didUpdateLocation(location) }
-                        }
-
-                        @Deprecated("Deprecated in Android 12")
-                        override fun onStatusChanged(
-                            provider: String?,
-                            status: Int,
-                            extras: Bundle?,
-                        ) { /* No-op */ }
-
-                        override fun onProviderEnabled(provider: String) { /* No-op */ }
-
-                        override fun onProviderDisabled(provider: String) { /* No-op */ }
-                    },
-                    Looper.getMainLooper(),
+            // Prefer GPS if possible; fall back to network.
+            val provider =
+                singleUpdateProvider(
+                    hasFinePermission = context.hasFineLocationPermission(),
+                    isGpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER),
+                    isNetworkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER),
                 )
+
+            if (provider == null) {
+                MTLogger.log(NO_PROVIDER_MESSAGE, MTLogType.WARNING)
+                mainHandler.post { delegate?.didFailWithError(IllegalStateException(NO_PROVIDER_MESSAGE)) }
+                return
+            }
+
+            // The compat call uses getCurrentLocation on API 30+ and a single update request below it.
+            LocationManagerCompat.getCurrentLocation(
+                locationManager,
+                provider,
+                CancellationSignal(),
+                ContextCompat.getMainExecutor(context),
+            ) { location ->
+                if (location != null) {
+                    mainHandler.post { delegate?.didUpdateLocation(location) }
+                } else {
+                    mainHandler.post {
+                        delegate?.didFailWithError(IllegalStateException("Location is null"))
+                    }
+                }
             }
         } catch (e: Exception) {
             MTLogger.log("Failed to get single location: ${e.message}", MTLogType.ERROR)

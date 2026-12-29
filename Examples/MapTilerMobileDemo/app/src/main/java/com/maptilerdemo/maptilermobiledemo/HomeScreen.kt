@@ -350,7 +350,7 @@ fun HomeScreen(
             },
             onEaseTo = {
                 val brnoCoordinates = LngLat(16.626576, 49.212596)
-                val cameraOptions = MTCameraOptions(brnoCoordinates)
+                val cameraOptions = MTCameraOptions(brnoCoordinates, zoom = 14.0)
                 mapController.controller.easeTo(cameraOptions)
             },
             modifier =

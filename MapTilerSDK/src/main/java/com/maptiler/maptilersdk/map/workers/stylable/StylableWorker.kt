@@ -919,6 +919,7 @@ internal class StylableWorker(
                     }
 
                 if (!hasSource) {
+                    // The offline server answers with the stored tile whatever its extension.
                     val localURL = "$baseURL/offline/$packId/tiles/$terrainId/{z}/{x}/{y}.webp"
                     val source = com.maptiler.maptilersdk.map.style.source.MTRasterDEMSource(terrainId, arrayOf(URL(localURL)))
                     bridge.execute(com.maptiler.maptilersdk.commands.style.AddSource(source))

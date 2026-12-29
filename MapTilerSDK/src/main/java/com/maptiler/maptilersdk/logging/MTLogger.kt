@@ -6,6 +6,9 @@
 
 package com.maptiler.maptilersdk.logging
 
+import com.maptiler.maptilersdk.MTConfig
+import com.maptiler.maptilersdk.helpers.redactSecrets
+
 /**
  * Protocol requirement for all Logger objects.
  */
@@ -64,9 +67,12 @@ private object MTLoggerInternal {
         message: String,
         type: MTLogType,
     ) {
-        val log = MTLog(message, type)
+        // Redact before storing or forwarding, so neither printLogs nor custom loggers see secrets.
+        val redactedMessage = redactSecrets(message, MTConfig.apiKey)
+
+        val log = MTLog(redactedMessage, type)
         handleLog(log)
-        logger.log(message, type)
+        logger.log(redactedMessage, type)
     }
 
     fun printLogs() {

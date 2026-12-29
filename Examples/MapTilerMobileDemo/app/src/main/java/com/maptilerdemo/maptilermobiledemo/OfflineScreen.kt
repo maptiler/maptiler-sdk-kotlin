@@ -45,14 +45,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.maptiler.maptilersdk.annotations.MTMarker
+import com.maptiler.maptilersdk.events.MTEvent
 import com.maptiler.maptilersdk.map.LngLat
 import com.maptiler.maptilersdk.map.MTMapOptions
 import com.maptiler.maptilersdk.map.MTMapView
+import com.maptiler.maptilersdk.map.MTMapViewContentDelegate
 import com.maptiler.maptilersdk.map.MTMapViewController
 import com.maptiler.maptilersdk.map.options.MTCameraOptions
 import com.maptiler.maptilersdk.map.style.MTMapReferenceStyle
 import com.maptiler.maptilersdk.map.style.layer.line.MTLineLayer
 import com.maptiler.maptilersdk.map.style.source.MTGeoJSONSource
+import com.maptiler.maptilersdk.map.types.MTData
 import com.maptiler.maptilersdk.offline.MTBoundingBox
 import com.maptiler.maptilersdk.offline.MTOfflineManager
 import com.maptiler.maptilersdk.offline.MTOfflinePack
@@ -63,7 +66,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
+import kotlin.coroutines.resume
 
 private object OfflineConstants {
     object DownloadStateLabel {
@@ -312,6 +317,9 @@ class OfflineViewModel(private val context: Context) : ViewModel() {
 
                 // Re-add marker or route
                 if (name == OfflineConstants.PackName.ROUTE) {
+                    // The offline style loads asynchronously and drops sources added before it finishes,
+                    // so add the route once the map is idle on the new style.
+                    awaitNextIdle()
                     val source = MTGeoJSONSource("route-source", OfflineConstants.LINE_GEOJSON)
                     val layer = MTLineLayer("route-layer", "route-source")
                     layer.color = Color.Blue.toArgb()
@@ -330,6 +338,23 @@ class OfflineViewModel(private val context: Context) : ViewModel() {
             }
         }
     }
+
+    private suspend fun awaitNextIdle() =
+        suspendCancellableCoroutine { continuation ->
+            val delegate =
+                object : MTMapViewContentDelegate {
+                    override fun onEvent(
+                        event: MTEvent,
+                        data: MTData?,
+                    ) {
+                        if (event != MTEvent.ON_IDLE) return
+                        mapController.removeContentDelegate(this)
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+                }
+            mapController.addContentDelegate(delegate)
+            continuation.invokeOnCancellation { mapController.removeContentDelegate(delegate) }
+        }
 
     fun downloadUnterageri() {
         if (_isUnterageriReady.value) {
@@ -507,11 +532,7 @@ class OfflineViewModel(private val context: Context) : ViewModel() {
 @Composable
 fun OfflineScreen(navController: androidx.navigation.NavController) {
     val context = LocalContext.current
-    val viewModel: OfflineViewModel = viewModel(factory = object : androidx.lifecycle.ViewModelProvider.Factory {
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return OfflineViewModel(context) as T
-        }
-    })
+    val viewModel: OfflineViewModel = viewModel { OfflineViewModel(context) }
 
     val downloadProgress by viewModel.downloadProgress.collectAsState()
     val downloadState by viewModel.downloadState.collectAsState()
@@ -580,7 +601,7 @@ fun OfflineScreen(navController: androidx.navigation.NavController) {
 
             if (downloadProgress > 0 && downloadProgress < 1) {
                 LinearProgressIndicator(
-                    progress = downloadProgress,
+                    progress = { downloadProgress },
                     modifier = Modifier.fillMaxWidth(),
                     color = Color(0xFF00A1C2)
                 )

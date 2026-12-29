@@ -24,15 +24,35 @@ internal object MTOfflineStoragePaths {
         customRootDirectory = directory
     }
 
+    private const val ROOT_PATH = "MapTilerSDK/Offline"
+
+    // Root directories already prepared, keyed by their path, so the migration runs once per location.
+    private val preparedRoots = mutableMapOf<String, File>()
+
     /**
-     * The root offline directory: `filesDir/MapTilerSDK/Offline/`
+     * The root offline directory: `noBackupFilesDir/MapTilerSDK/Offline/`.
+     *
+     * Packs can be downloaded again and may be large, so they are kept out of Android Auto Backup.
+     * Packs stored in `filesDir` by earlier SDK versions are moved here on first access.
      *
      * @param context Android context
      * @return The root offline directory.
      */
     internal fun getRootDirectory(context: Context): File {
-        return customRootDirectory ?: File(context.filesDir, "MapTilerSDK/Offline")
+        customRootDirectory?.let { return it }
+
+        val root = File(context.noBackupFilesDir, ROOT_PATH)
+        return synchronized(preparedRoots) {
+            preparedRoots.getOrPut(root.path) {
+                MTOfflineStorageMigration.migrate(getLegacyRootDirectory(context), root)
+            }
+        }
     }
+
+    /**
+     * The root offline directory used by SDK versions up to 2.7: `filesDir/MapTilerSDK/Offline/`.
+     */
+    internal fun getLegacyRootDirectory(context: Context): File = File(context.filesDir, ROOT_PATH)
 
     /**
      * The persistent store for background download mappings.

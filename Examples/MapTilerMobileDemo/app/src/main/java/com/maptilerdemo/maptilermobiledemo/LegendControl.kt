@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -79,7 +79,7 @@ fun LegendControl(
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF6F7FD), contentColor = Color.Black),
         contentPadding = PaddingValues(0.dp),
     ) {
-        Icon(Icons.Default.List, contentDescription = "Legend")
+        Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Legend")
     }
 }
 

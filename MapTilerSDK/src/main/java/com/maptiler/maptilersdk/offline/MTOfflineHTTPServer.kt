@@ -23,6 +23,7 @@ import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /**
@@ -36,12 +37,20 @@ internal object MTOfflineHTTPServer {
     private var serverSocket: ServerSocket? = null
     private var port: Int = 18080
     private var isRunning = false
+
+    // A random secret that prefixes every served path. It changes on each start, so other apps and web pages
+    // on the device cannot read pack files from the loopback server without knowing the current URLs.
+    @Volatile
+    private var token: String = newToken()
     private val serverExecutor = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val requestExecutor = Executors.newFixedThreadPool(4).asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + serverExecutor)
 
     /**
      * Starts the server on the specified port.
+     *
+     * The port is bound before this returns, so [baseURLString] is valid right after. Binding a socket is
+     * network I/O, so call this off the main thread.
      *
      * @param context Android context.
      * @param preferredPort The port to listen on. Defaults to 18080.
@@ -50,22 +59,29 @@ internal object MTOfflineHTTPServer {
         context: Context,
         preferredPort: Int = 18080,
     ) {
-        synchronized(this) {
-            if (isRunning) return
-            isRunning = true
-        }
+        val socket =
+            synchronized(this) {
+                if (isRunning) return
+                val created =
+                    try {
+                        createServerSocket(preferredPort)
+                    } catch (e: Exception) {
+                        MTLogger.log("Offline server failed to start: ${e.message}", MTLogType.ERROR)
+                        return
+                    }
+                serverSocket = created
+                port = created.localPort
+                token = newToken()
+                isRunning = true
+                created
+            }
+        MTLogger.log("Offline server ready on port ${socket.localPort}", MTLogType.INFO)
 
+        val router = MTOfflineRouter(context.applicationContext)
         scope.launch {
             try {
-                serverSocket = createServerSocket(preferredPort)
-
-                port = serverSocket?.localPort ?: 0
-                MTLogger.log("Offline server ready on port $port", MTLogType.INFO)
-
-                val router = MTOfflineRouter(context.applicationContext)
-
                 while (isRunning) {
-                    val clientSocket = serverSocket?.accept() ?: break
+                    val clientSocket = socket.accept()
                     launch(requestExecutor) {
                         handleClient(clientSocket, router)
                     }
@@ -75,7 +91,7 @@ internal object MTOfflineHTTPServer {
                     MTLogger.log("Offline server error: ${e.message}", MTLogType.ERROR)
                 }
             } finally {
-                stop()
+                stop(socket)
             }
         }
     }
@@ -84,16 +100,23 @@ internal object MTOfflineHTTPServer {
      * Stops the server and releases the port.
      */
     fun stop() {
+        val socket = synchronized(this) { serverSocket } ?: return
+        stop(socket)
+    }
+
+    // Stops the server only if [socket] is still the active one, so a finished accept loop of an earlier start
+    // cannot stop a server started after it.
+    private fun stop(socket: ServerSocket) {
         synchronized(this) {
-            if (!isRunning) return
+            if (!isRunning || serverSocket !== socket) return
             isRunning = false
+            serverSocket = null
         }
         try {
-            serverSocket?.close()
+            socket.close()
         } catch (e: Exception) {
             // Ignore
         }
-        serverSocket = null
         MTLogger.log("Offline server stopped", MTLogType.INFO)
     }
 
@@ -111,11 +134,21 @@ internal object MTOfflineHTTPServer {
         }
 
     /**
-     * Returns the base URL string for the server.
+     * Returns the base URL string for the server, including the secret path prefix.
      */
     fun baseURLString(): String {
-        return "http://127.0.0.1:$port"
+        return "http://127.0.0.1:$port/$token"
     }
+
+    /**
+     * Strips the secret prefix from a request target. Returns null if the prefix is missing or wrong.
+     */
+    internal fun routedPath(target: String): String? {
+        val prefix = "/$token"
+        return if (target.startsWith("$prefix/")) target.substring(prefix.length) else null
+    }
+
+    private fun newToken(): String = UUID.randomUUID().toString().replace("-", "")
 
     private fun handleClient(
         socket: Socket,
@@ -128,7 +161,13 @@ internal object MTOfflineHTTPServer {
             if (parts.size < 2) return
 
             val method = parts[0]
-            val path = parts[1]
+
+            // The router percent-decodes the path per component, so encoded separators cannot change its structure.
+            val path = routedPath(parts[1])
+            if (path == null) {
+                sendResponse(socket, 404, "Not Found".toByteArray(), "text/plain")
+                return
+            }
 
             if (method != "GET") {
                 sendResponse(socket, 405, "Method Not Allowed".toByteArray(), "text/plain")
@@ -198,8 +237,10 @@ internal object MTOfflineHTTPServer {
                 }
             }
 
+            val storedTiles = file.parentFile?.let { MTStoredTileRange.scan(File(it, "tiles")) }.orEmpty()
+
             val processor = MTStyleProcessor(baseURLString(), packId)
-            val transformed = processor.transform(jsonObject, downloadedMaxZoom, isTerrainEnabled)
+            val transformed = processor.transform(jsonObject, downloadedMaxZoom, isTerrainEnabled, storedTiles)
             val transformedData = com.maptiler.maptilersdk.helpers.JsonConfig.json.encodeToString(JsonObject.serializer(), transformed)
 
             sendResponse(socket, 200, transformedData.toByteArray(), "application/json")

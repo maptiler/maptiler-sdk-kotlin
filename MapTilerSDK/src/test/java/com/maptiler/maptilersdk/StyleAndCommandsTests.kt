@@ -143,12 +143,12 @@ class StyleAndCommandsTests {
 
     @Test fun enableGlobeProjectionToJS_ReturnsValidJSString() {
         val js = EnableGlobeProjection().toJS()
-        assertEquals("${MTBridge.MAP_OBJECT}.enableGlobeProjection();", js)
+        assertEquals("${MTBridge.MAP_OBJECT}.setProjection('globe', { persist: true });", js)
     }
 
     @Test fun enableMercatorProjectionToJS_ReturnsValidJSString() {
         val js = EnableMercatorProjection().toJS()
-        assertEquals("${MTBridge.MAP_OBJECT}.enableMercatorProjection();", js)
+        assertEquals("${MTBridge.MAP_OBJECT}.setProjection('mercator', { persist: true });", js)
     }
 
     @Test fun addLogoControlToJS_ReturnsValidJSString() {

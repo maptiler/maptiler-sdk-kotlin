@@ -60,7 +60,7 @@ class MTOfflineGlyphRangesTest {
         assertEquals(MTOfflineGlyphRanges.LatinGreekCyrillic, definition.glyphRanges)
 
         val plan = MTOfflineResourcePlan(definition, metadata)
-        val paths = plan.glyphResources().map { it.destinationPath }
+        val paths = plan.glyphResources(apiKey = "").map { it.destinationPath }
         assertEquals(2 * 11, paths.size)
         assertEquals(paths.size, plan.glyphCount)
         assertTrue(paths.contains("glyphs/A/1024-1279.pbf"))
@@ -74,7 +74,7 @@ class MTOfflineGlyphRangesTest {
         val custom = MTOfflineGlyphRanges.Custom(listOf(0, 300, 0x4E00, 0x4E10, -5, 70_000))
         assertEquals(listOf(0, 256, 0x4E00), custom.rangeStarts)
         val plan = MTOfflineResourcePlan(region(custom), metadata)
-        assertTrue(plan.glyphResources().map { it.destinationPath }.contains("glyphs/B,C/19968-20223.pbf"))
+        assertTrue(plan.glyphResources(apiKey = "").map { it.destinationPath }.contains("glyphs/B,C/19968-20223.pbf"))
         assertEquals(6, plan.glyphCount)
     }
 
@@ -98,6 +98,7 @@ class MTOfflineGlyphRangesTest {
     fun testMissingGlyphRangeResolvesToEmptyResponse() {
         val context = mockk<Context>(relaxed = true)
         every { context.filesDir } returns java.nio.file.Files.createTempDirectory("router").toFile()
+        every { context.noBackupFilesDir } returns java.nio.file.Files.createTempDirectory("router").toFile()
         val router = MTOfflineRouter(context)
         val glyphs = router.resolve("/offline/pack/glyphs/Roboto%20Regular,Noto%20Sans%20Regular/19968-20223.pbf")
         assertEquals(MTOfflineRouter.ResolvedResource(null, "application/x-protobuf"), glyphs)

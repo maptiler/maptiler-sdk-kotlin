@@ -42,7 +42,7 @@ Before writing ANY new code, you MUST:
 - Confirm no existing types can be reused before creating new ones.
 - Follow ktlint rules enforced by the Gradle plugin.
 - Run `./gradlew ktlintCheck` and fix all violations locally. Optionally run `./gradlew :MapTilerSDK:ktlintCheck` for module scope.
-- If you add public API, add KDoc for it and ensure Dokka can generate docs (`./gradlew :MapTilerSDK:dokkaHtml`).
+- If you add public API, add KDoc for it and ensure Dokka can generate docs (`./gradlew :MapTilerSDK:dokkaGenerate`).
  - For UI changes, verify both Compose (`MTMapView`) and XML (`MTMapViewClassic`) usage paths compile and behave consistently.
 
 ## Bridge Rules

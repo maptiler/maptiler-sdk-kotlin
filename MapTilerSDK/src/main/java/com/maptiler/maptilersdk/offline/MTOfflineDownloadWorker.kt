@@ -42,31 +42,36 @@ public class MTOfflineDownloadWorker(
             var lastSaveTime = 0L
 
             try {
-                downloader.download(tasks, packId) { completed, skipped ->
-                    if (skipped > 0 && totalCompletedInSession == 0) {
-                        initialSkipped = skipped
+                val summary =
+                    downloader.download(tasks, packId) { completed, skipped ->
+                        if (skipped > 0 && totalCompletedInSession == 0) {
+                            initialSkipped = skipped
+                        }
+                        totalCompletedInSession += completed
+
+                        val currentDownloaded = initialSkipped + totalCompletedInSession
+                        metadata.downloadedResources = currentDownloaded
+
+                        val now = System.currentTimeMillis()
+                        // Throttle metadata saves to at most once per second during download
+                        if (now - lastSaveTime > 1000 || currentDownloaded == metadata.totalResources) {
+                            lastSaveTime = now
+                            metadata.size = MTOfflineStorage.calculatePackSize(applicationContext, packId)
+                            MTOfflineStorage.saveMetadata(applicationContext, packId, metadata)
+
+                            // Publish progress so observers of the WorkInfo receive updates while the work is running.
+                            setProgress(
+                                workDataOf(
+                                    KEY_DOWNLOADED_RESOURCES to currentDownloaded,
+                                    KEY_TOTAL_RESOURCES to metadata.totalResources,
+                                    KEY_TOTAL_TILE_RESOURCES to metadata.totalTileResources,
+                                ),
+                            )
+                        }
                     }
-                    totalCompletedInSession += completed
 
-                    val currentDownloaded = initialSkipped + totalCompletedInSession
-                    metadata.downloadedResources = currentDownloaded
-
-                    val now = System.currentTimeMillis()
-                    // Throttle metadata saves to at most once per second during download
-                    if (now - lastSaveTime > 1000 || currentDownloaded == metadata.totalResources) {
-                        lastSaveTime = now
-                        metadata.size = MTOfflineStorage.calculatePackSize(applicationContext, packId)
-                        MTOfflineStorage.saveMetadata(applicationContext, packId, metadata)
-
-                        // Publish progress so observers of the WorkInfo receive updates while the work is running.
-                        setProgress(
-                            workDataOf(
-                                KEY_DOWNLOADED_RESOURCES to currentDownloaded,
-                                KEY_TOTAL_RESOURCES to metadata.totalResources,
-                                KEY_TOTAL_TILE_RESOURCES to metadata.totalTileResources,
-                            ),
-                        )
-                    }
+                if (!summary.isComplete(tasks.size)) {
+                    throw summary.firstError ?: IllegalStateException("${summary.failed} resources failed to download")
                 }
 
                 metadata.state = MTOfflinePackState.COMPLETED
@@ -86,11 +91,13 @@ public class MTOfflineDownloadWorker(
 
                 metadata.state = MTOfflinePackState.FAILED
                 MTOfflineStorage.saveMetadata(applicationContext, packId, metadata)
-                Result.retry()
+                // Retry a few times for transient errors, then report the failure instead of retrying forever.
+                if (runAttemptCount + 1 < MAX_ATTEMPTS) Result.retry() else Result.failure()
             }
         }
 
     internal companion object {
+        const val MAX_ATTEMPTS = 3
         const val KEY_DOWNLOADED_RESOURCES = "downloadedResources"
         const val KEY_TOTAL_RESOURCES = "totalResources"
         const val KEY_TOTAL_TILE_RESOURCES = "totalTileResources"

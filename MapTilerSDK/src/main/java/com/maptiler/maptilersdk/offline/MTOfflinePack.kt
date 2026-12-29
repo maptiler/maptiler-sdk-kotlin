@@ -114,6 +114,12 @@ public class MTOfflinePack internal constructor(
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var backgroundWorkJob: Job? = null
     private var isUsingBackground: Boolean = false
+
+    // Identifies the current foreground download run, so an earlier run cannot change the pack's state or progress.
+    private var downloadRun = 0
+
+    // The background work this pack follows. Finished work of earlier runs is ignored, so it cannot change the state.
+    private var trackedBackgroundWorkId: UUID? = null
     private var lastProgressEventTime: Long = 0
     private var downloadStartTime: Long = 0
     private var initialDownloadedResources: Int = 0
@@ -174,9 +180,21 @@ public class MTOfflinePack internal constructor(
         backgroundWorkJob =
             scope.launch {
                 WorkManager.getInstance(context)
-                    .getWorkInfosByTagFlow("offline_pack_$id")
+                    .getWorkInfosForUniqueWorkFlow(MTOfflineBackgroundManager.uniqueWorkName(id))
                     .collect { workInfos ->
                         val workInfo = workInfos.firstOrNull() ?: return@collect
+
+                        // Follow work that is pending or running; ignore finished work this pack did not follow.
+                        synchronized(this@MTOfflinePack) {
+                            if (workInfo.state == WorkInfo.State.ENQUEUED ||
+                                workInfo.state == WorkInfo.State.RUNNING ||
+                                workInfo.state == WorkInfo.State.BLOCKED
+                            ) {
+                                trackedBackgroundWorkId = workInfo.id
+                            } else if (workInfo.id != trackedBackgroundWorkId) {
+                                return@collect
+                            }
+                        }
 
                         val newState =
                             when (workInfo.state) {
@@ -304,7 +322,13 @@ public class MTOfflinePack internal constructor(
     }
 
     /**
-     * Refreshes an expired pack, validating or updating its resources and resetting its expiration limit.
+     * Extends the pack's expiration and downloads any resources missing from the pack.
+     *
+     * Downloads resources newly required by the current style and resources whose server cache lifetime has
+     * passed.
+     *
+     * To get the latest map data, remove the pack with [remove], then create a new one with [createPack]
+     * and call [download].
      *
      * @param useBackground If true, the download will be enqueued in a background service (via WorkManager).
      */
@@ -351,30 +375,46 @@ public class MTOfflinePack internal constructor(
         syncMetadataToDisk()
 
         if (useBackground) {
-            MTOfflineBackgroundManager.enqueue(context, id, tasks)
+            val workId = MTOfflineBackgroundManager.enqueue(context, id, tasks)
+            synchronized(this) { trackedBackgroundWorkId = workId }
             // The background manager takes over downloading and reporting.
         } else {
+            val run = synchronized(this) { ++downloadRun }
             try {
-                downloader.download(tasks, id) { completed, skipped ->
-                    updateProgress(completed, skipped)
-                }
+                val summary =
+                    downloader.download(tasks, id) { completed, skipped ->
+                        synchronized(this) {
+                            if (run == downloadRun) updateProgress(completed, skipped)
+                        }
+                    }
 
                 synchronized(this) {
-                    if (_stateFlow.value != MTOfflinePackState.PAUSED && _stateFlow.value != MTOfflinePackState.CANCELED) {
-                        changeState(MTOfflinePackState.COMPLETED)
-                        internalProgress =
-                            internalProgress.copy(
-                                downloadedResources = internalProgress.totalResources,
-                                downloadSpeed = 0.0,
-                                estimatedTimeRemaining = 0.0,
-                            )
-                        _progressFlow.value = internalProgress
+                    // A newer run took over, or the pack was paused or cancelled meanwhile.
+                    if (run != downloadRun ||
+                        _stateFlow.value == MTOfflinePackState.PAUSED ||
+                        _stateFlow.value == MTOfflinePackState.CANCELED
+                    ) {
+                        return
                     }
+
+                    val isComplete = summary.isComplete(tasks.size)
+                    internalProgress =
+                        internalProgress.copy(
+                            downloadedResources =
+                                if (isComplete) internalProgress.totalResources else summary.processed.coerceAtMost(tasks.size),
+                            downloadSpeed = 0.0,
+                            estimatedTimeRemaining = if (isComplete) 0.0 else null,
+                        )
+                    _progressFlow.value = internalProgress
+                    changeState(if (isComplete) MTOfflinePackState.COMPLETED else MTOfflinePackState.FAILED)
                 }
                 syncMetadataToDisk()
+
+                // The pack is failed; report the first failed resource to the caller, as before.
+                summary.firstError?.let { throw it }
             } catch (e: Exception) {
                 synchronized(this) {
-                    if (_stateFlow.value != MTOfflinePackState.PAUSED) {
+                    if (run == downloadRun && _stateFlow.value == MTOfflinePackState.DOWNLOADING) {
                         changeState(MTOfflinePackState.FAILED)
                     }
                 }

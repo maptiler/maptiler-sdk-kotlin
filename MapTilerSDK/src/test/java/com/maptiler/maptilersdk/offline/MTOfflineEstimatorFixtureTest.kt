@@ -151,11 +151,11 @@ class MTOfflineEstimatorFixtureTest {
 
             // The manifest must contain exactly the estimated resources, without duplicates.
             val plan = MTOfflineResourcePlan(region, metadata)
-            val tiles = plan.tileResources()
+            val tiles = plan.tileResources(apiKey = "")
             assertEquals(fixtureCase.name, stats.tileCount, tiles.size.toLong())
             assertEquals(fixtureCase.name, tiles.size, tiles.map { it.destinationPath }.toSet().size)
-            assertEquals(fixtureCase.name, stats.glyphCount, plan.glyphResources().size)
-            assertEquals(fixtureCase.name, stats.spriteCount, plan.spriteResources().size)
+            assertEquals(fixtureCase.name, stats.glyphCount, plan.glyphResources(apiKey = "").size)
+            assertEquals(fixtureCase.name, stats.spriteCount, plan.spriteResources(apiKey = "").size)
         }
     }
 

@@ -31,12 +31,14 @@ internal class MTStyleProcessor(
      * @param style The original style as a [JsonObject].
      * @param maxZoom Optional max zoom level to force on vector/raster sources.
      * @param isTerrainEnabled Optional flag to inject the terrain block if missing.
+     * @param storedTiles Zoom range and bounds of the tiles stored per source; they take precedence over [maxZoom].
      * @return The transformed style as a [JsonObject].
      */
     fun transform(
         style: JsonObject,
         maxZoom: Int? = null,
         isTerrainEnabled: Boolean = false,
+        storedTiles: Map<String, MTStoredTileRange> = emptyMap(),
     ): JsonObject {
         val mutableStyle = style.toMutableMap()
 
@@ -44,7 +46,7 @@ internal class MTStyleProcessor(
         rewriteGlyphs(mutableStyle)
 
         val purgedSourceIds = mutableSetOf<String>()
-        rewriteSources(mutableStyle, purgedSourceIds, maxZoom, isTerrainEnabled)
+        rewriteSources(mutableStyle, purgedSourceIds, maxZoom, isTerrainEnabled, storedTiles)
         rewriteLayers(mutableStyle, purgedSourceIds)
 
         if (isTerrainEnabled) {
@@ -112,6 +114,7 @@ internal class MTStyleProcessor(
         purgedSourceIds: MutableSet<String>,
         maxZoom: Int?,
         isTerrainEnabled: Boolean,
+        storedTiles: Map<String, MTStoredTileRange>,
     ) {
         val rasterId = "raster-dem"
         val sources = style["sources"]?.jsonObject ?: return
@@ -125,7 +128,7 @@ internal class MTStyleProcessor(
         }
 
         mutableSources.forEach { (sourceId, source) ->
-            mutableSources[sourceId] = transformSource(sourceId, source.jsonObject, maxZoom)
+            mutableSources[sourceId] = transformSource(sourceId, source.jsonObject, maxZoom, storedTiles[sourceId])
         }
 
         if (isTerrainEnabled) {
@@ -138,15 +141,13 @@ internal class MTStyleProcessor(
             }
             if (!hasRasterDem) {
                 val rasterDemId = "maptiler-terrain"
+                val ext = storedTiles[rasterDemId]?.extension ?: "webp"
                 val sourceObj =
                     buildJsonObject {
                         put("type", rasterId)
-                        put("tiles", buildJsonArray { add("$baseURL/offline/$packId/tiles/$rasterDemId/{z}/{x}/{y}.webp") })
-                        if (maxZoom != null) {
-                            put("maxzoom", maxZoom)
-                        }
+                        put("tiles", buildJsonArray { add("$baseURL/offline/$packId/tiles/$rasterDemId/{z}/{x}/{y}.$ext") })
                     }
-                mutableSources[rasterDemId] = sourceObj
+                mutableSources[rasterDemId] = applyZoomRange(sourceObj, maxZoom, storedTiles[rasterDemId])
             }
         }
 
@@ -157,6 +158,7 @@ internal class MTStyleProcessor(
         sourceId: String,
         source: JsonObject,
         maxZoom: Int?,
+        storedTiles: MTStoredTileRange?,
     ): JsonObject {
         val type = source["type"]?.jsonPrimitive?.content
         if (type != "vector" && type != "raster" && type != "raster-dem") {
@@ -167,16 +169,33 @@ internal class MTStyleProcessor(
         mutableSource.remove("url")
         mutableSource.remove("scheme")
 
-        if (maxZoom != null) {
-            mutableSource["maxzoom"] = JsonPrimitive(maxZoom)
-        }
-
-        val ext = determineExtension(source)
+        // Request tiles with the extension they are stored with; guess only when the pack has none for the source.
+        val ext = storedTiles?.extension ?: determineExtension(source)
         mutableSource["tiles"] =
             buildJsonArray {
                 add("$baseURL/offline/$packId/tiles/$sourceId/{z}/{x}/{y}.$ext")
             }
 
+        return applyZoomRange(JsonObject(mutableSource), maxZoom, storedTiles)
+    }
+
+    /**
+     * Limits the source to the stored tiles so the map overzooms them instead of requesting missing ones.
+     * Without a stored range, falls back to the pack's max zoom.
+     */
+    private fun applyZoomRange(
+        source: JsonObject,
+        maxZoom: Int?,
+        storedTiles: MTStoredTileRange?,
+    ): JsonObject {
+        val mutableSource = source.toMutableMap()
+        if (storedTiles != null) {
+            mutableSource["minzoom"] = JsonPrimitive(storedTiles.minZoom)
+            mutableSource["maxzoom"] = JsonPrimitive(storedTiles.maxZoom)
+            mutableSource["bounds"] = JsonArray(storedTiles.bounds.map { JsonPrimitive(it) })
+        } else if (maxZoom != null) {
+            mutableSource["maxzoom"] = JsonPrimitive(maxZoom)
+        }
         return JsonObject(mutableSource)
     }
 

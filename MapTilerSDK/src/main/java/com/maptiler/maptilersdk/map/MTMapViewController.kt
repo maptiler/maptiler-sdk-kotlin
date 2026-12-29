@@ -58,7 +58,6 @@ import com.maptiler.maptilersdk.commands.style.SetSecondaryLanguage
 import com.maptiler.maptilersdk.events.EventProcessor
 import com.maptiler.maptilersdk.events.EventProcessorDelegate
 import com.maptiler.maptilersdk.events.MTEvent
-import com.maptiler.maptilersdk.helpers.redactUrlSecrets
 import com.maptiler.maptilersdk.logging.MTLogLevel
 import com.maptiler.maptilersdk.logging.MTLogType
 import com.maptiler.maptilersdk.logging.MTLogger
@@ -93,6 +92,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -208,7 +208,8 @@ class MTMapViewController(
     private val offlinePackLoadState = OfflinePackLoadState()
 
     @Volatile
-    private var isMapReady = false
+    internal var isMapReady = false
+        private set
 
     private val hasLoggedMissingOfflinePackHint = AtomicBoolean(false)
 
@@ -275,6 +276,9 @@ class MTMapViewController(
      * the style never loads and [MTEvent.ON_READY] is not triggered. Call this method without waiting for
      * [MTEvent.ON_READY]. If the map is not initialized yet, the pack is applied during initialization.
      *
+     * The pack's style loads asynchronously after this method returns and replaces all sources and layers.
+     * Add your own sources and layers after the next [MTEvent.ON_IDLE].
+     *
      * NOTE: This method requires cleartext traffic to be enabled for `127.0.0.1`.
      * The SDK includes a default `networkSecurityConfig` for this.
      *
@@ -295,7 +299,7 @@ class MTMapViewController(
         }
 
         if (!MTOfflineHTTPServer.isRunning()) {
-            MTOfflineHTTPServer.start(context)
+            withContext(Dispatchers.IO) { MTOfflineHTTPServer.start(context) }
         }
 
         val baseURL = MTOfflineHTTPServer.baseURLString()
@@ -1171,7 +1175,7 @@ class MTMapViewController(
         status: Int,
         url: String,
     ) {
-        MTLogger.log("Map error: ${redactUrlSecrets(message)}", MTLogType.ERROR)
+        MTLogger.log("Map error: $message", MTLogType.ERROR)
 
         val host = runCatching { URL(url).host }.getOrNull().orEmpty()
         if ((status == 401 || status == 403) && host.startsWith("api.maptiler.")) {
@@ -1179,7 +1183,9 @@ class MTMapViewController(
             coroutineScope?.launch(Dispatchers.Main) { onInvalidAPIKey?.invoke() }
         }
 
-        logMissingOfflinePackHintIfNeeded()
+        if (isResourceLoadFailure(message, url)) {
+            logMissingOfflinePackHintIfNeeded()
+        }
     }
 
     /**
@@ -2081,7 +2087,8 @@ class MTMapViewController(
             delegate?.onEventTriggered(event, data)
 
             if (contentDelegates.isNotEmpty()) {
-                contentDelegates.forEach { it.onEvent(event, data) }
+                // Iterate a snapshot so a delegate can unregister itself from onEvent.
+                contentDelegates.toList().forEach { it.onEvent(event, data) }
             }
 
             if (event == MTEvent.ON_READY) {
@@ -2133,5 +2140,14 @@ class MTMapViewController(
             CoroutineExceptionHandler { _, error ->
                 MTLogger.log("Map command failed: ${error::class.simpleName}: ${error.message}", MTLogType.ERROR)
             }
+
+        /**
+         * Whether a map error comes from a failed network request (style, tiles, sprites, glyphs)
+         * rather than from map logic, such as removing a layer that does not exist.
+         */
+        internal fun isResourceLoadFailure(
+            message: String,
+            url: String,
+        ): Boolean = url.isNotEmpty() || message.contains("Failed to fetch", ignoreCase = true)
     }
 }

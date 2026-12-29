@@ -11,6 +11,9 @@ import java.io.File
 
 /**
  * Handles routing of offline asset requests to local file system paths.
+ *
+ * Only the files a map needs are served: the style, sprites, glyphs and tiles of a pack. Pack internals such as
+ * the manifest and metadata are never served, and paths that could leave the pack directory are rejected.
  */
 internal class MTOfflineRouter(internal val context: Context) {
     /**
@@ -27,27 +30,18 @@ internal class MTOfflineRouter(internal val context: Context) {
     /**
      * Resolves a virtual path to a local file and its MIME type.
      *
-     * @param path The virtual path, expected to start with "/offline/".
+     * @param rawPath The percent-encoded request path, expected to start with "/offline/".
      * @return The resolved resource, or null if not found or invalid.
      */
     fun resolve(rawPath: String): ResolvedResource? {
-        // Request paths are percent-encoded (e.g. font stacks with spaces); files are stored under decoded names.
-        val path = decodePath(rawPath)
-        if (!path.startsWith("/offline/")) {
+        // Expected: offline/<packID>/<resource...>
+        val components = pathComponents(rawPath) ?: return null
+        if (components.size < 3 || components[0] != "offline") {
             return null
         }
 
-        // Strip the "/offline/" prefix
-        val relativePath = path.substring("/offline/".length)
-        val components = relativePath.split("/")
-
-        // Minimum expected: <packID>/<resource>
-        if (components.size < 2) {
-            return null
-        }
-
-        val packId = components[0]
-        val resourcePath = components.drop(1).joinToString("/")
+        val packId = components[1]
+        val resource = components.drop(2)
 
         // Check if the pack is past its grace period.
         // If it is, we should not serve resources from it anymore.
@@ -64,49 +58,38 @@ internal class MTOfflineRouter(internal val context: Context) {
         }
 
         val packDir = MTOfflineStoragePaths.getPackDirectory(context, packId)
+        val name = resource.first()
 
-        return when {
-            resourcePath == "style.json" -> {
-                val file = File(packDir, "style.json")
-                if (file.exists()) ResolvedResource(file, "application/json") else null
-            }
+        val resolved =
+            when {
+                resource.size == 1 && name == "style.json" ->
+                    existingFile(File(packDir, "style.json"), "application/json")
 
-            resourcePath.startsWith("sprite") -> {
-                val file = File(packDir, resourcePath)
-                if (file.exists()) {
-                    val mimeType = if (resourcePath.endsWith(".json")) "application/json" else "image/png"
-                    ResolvedResource(file, mimeType)
-                } else {
-                    null
-                }
-            }
+                resource.size == 1 && isSpriteFile(name) ->
+                    existingFile(File(packDir, name), if (name.endsWith(".json")) "application/json" else "image/png")
 
-            resourcePath.startsWith("glyphs/") -> {
-                resolveGlyphs(packDir, resourcePath.substring("glyphs/".length))
-            }
+                name == "glyphs" -> resolveGlyphs(packDir, resource.drop(1))
 
-            resourcePath.startsWith("tiles/") -> {
-                resolveTiles(packDir, resourcePath.substring("tiles/".length))
-            }
+                name == "tiles" -> resolveTiles(packDir, resource.drop(1))
 
-            else -> null
-        }
+                else -> null
+            } ?: return null
+
+        val file = resolved.file
+        return if (file == null || isInside(file, packDir)) resolved else null
     }
 
-    private fun decodePath(path: String): String =
-        try {
-            java.net.URLDecoder.decode(path.replace("+", "%2B"), "UTF-8")
-        } catch (e: IllegalArgumentException) {
-            path
-        }
+    private fun existingFile(
+        file: File,
+        mimeType: String,
+    ): ResolvedResource? = if (file.isFile) ResolvedResource(file, mimeType) else null
 
     private fun resolveGlyphs(
         packDir: File,
-        glyphPath: String,
+        components: List<String>,
     ): ResolvedResource? {
-        // glyphPath format: {fontstack}/{range}.pbf
-        val components = glyphPath.split("/")
-        if (components.size != 2) return null
+        // components: {fontstack}, {range}.pbf
+        if (components.size != 2 || !isGlyphRange(components[1])) return null
 
         val fontstack = components[0]
         val rangePbf = components[1]
@@ -116,45 +99,70 @@ internal class MTOfflineRouter(internal val context: Context) {
         val glyphsDir = File(packDir, "glyphs")
 
         for (font in fonts) {
-            val fontDir = File(glyphsDir, font)
-            val file = File(fontDir, rangePbf)
-            if (file.exists()) {
+            if (!isSafeComponent(font)) continue
+            val file = File(File(glyphsDir, font), rangePbf)
+            if (file.isFile) {
                 return ResolvedResource(file, "application/x-protobuf")
             }
         }
 
-        return if (rangePbf.endsWith(".pbf")) ResolvedResource(null, "application/x-protobuf") else null
+        return ResolvedResource(null, "application/x-protobuf")
     }
 
     private fun resolveTiles(
         packDir: File,
-        tilePath: String,
+        components: List<String>,
     ): ResolvedResource? {
-        // tilePath format: {sourceId}/{z}/{x}/{y}.{ext}
-        val components = tilePath.split("/")
+        // components: {sourceId}, {z}, {x}, {y}.{ext}
         if (components.size != 4) return null
 
-        val sourceId = components[0]
-        val z = components[1]
-        val x = components[2]
-        val yWithExt = components[3]
+        val z = components[1].toIntOrNull() ?: return null
+        val x = components[2].toIntOrNull() ?: return null
+        val y = components[3].substringBeforeLast('.').toIntOrNull() ?: return null
+        val requestedExtension = if (components[3].contains('.')) components[3].substringAfterLast('.').lowercase() else ""
 
-        val tilesDir = File(packDir, "tiles")
-        val sourceDir = File(tilesDir, sourceId)
-        val zDir = File(sourceDir, z)
-        val xDir = File(zDir, x)
-        val file = File(xDir, yWithExt)
-        val ext = file.extension.lowercase()
+        val xDir = File(File(File(File(packDir, "tiles"), components[0]), z.toString()), x.toString())
 
-        if (file.exists()) return ResolvedResource(file, getMimeType(ext))
+        // Packs downloaded before the tile format was detected from TileJSON store raster tiles as `.pbf`.
+        val candidates = listOf(requestedExtension) + TILE_EXTENSIONS.filter { it != requestedExtension }
+        for (candidate in candidates) {
+            val file = File(xDir, "$y.$candidate")
+            if (file.isFile) {
+                return ResolvedResource(file, tileMimeType(file, candidate))
+            }
+        }
+        return null
+    }
 
-        // Packs downloaded before terrain tiles were stored as `.webp` hold them under `.pbf`.
-        val y = file.nameWithoutExtension
-        val stored =
-            TILE_EXTENSIONS.firstNotNullOfOrNull { candidate ->
-                File(xDir, "$y.$candidate").takeIf { candidate != ext && it.exists() }
-            } ?: return null
-        return ResolvedResource(stored, getMimeType(ext))
+    private fun isInside(
+        file: File,
+        directory: File,
+    ): Boolean = file.canonicalPath.startsWith(directory.canonicalPath + File.separator)
+
+    /**
+     * The MIME type of a tile, detected from its first bytes so that tiles stored with a wrong extension
+     * are still decoded by the map.
+     */
+    private fun tileMimeType(
+        file: File,
+        extension: String,
+    ): String {
+        val header = ByteArray(12)
+        val read =
+            try {
+                file.inputStream().use { it.read(header) }
+            } catch (e: Exception) {
+                0
+            }
+        return when {
+            read >= 3 && header[0] == 0xFF.toByte() && header[1] == 0xD8.toByte() && header[2] == 0xFF.toByte() ->
+                "image/jpeg"
+            read >= 4 && header.copyOfRange(0, 4).contentEquals(PNG_SIGNATURE) -> "image/png"
+            read >= 12 &&
+                header.copyOfRange(0, 4).contentEquals("RIFF".toByteArray()) &&
+                header.copyOfRange(8, 12).contentEquals("WEBP".toByteArray()) -> "image/webp"
+            else -> getMimeType(extension)
+        }
     }
 
     private fun getMimeType(extension: String): String {
@@ -168,7 +176,50 @@ internal class MTOfflineRouter(internal val context: Context) {
         }
     }
 
-    private companion object {
-        val TILE_EXTENSIONS = listOf("pbf", "png", "jpg", "jpeg", "webp")
+    internal companion object {
+        private val TILE_EXTENSIONS = listOf("pbf", "jpg", "png", "webp", "jpeg")
+        private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+
+        /**
+         * Splits the request path into percent-decoded components. Returns null for paths with empty, `.` or `..`
+         * components, or components that decode to a path separator.
+         */
+        fun pathComponents(rawPath: String): List<String>? {
+            val path = rawPath.substringBefore('?')
+            if (!path.startsWith("/")) {
+                return null
+            }
+
+            return path.substring(1).split("/").map { raw ->
+                val component =
+                    try {
+                        // Request paths are percent-encoded (e.g. font stacks with spaces); keep `+` literal.
+                        java.net.URLDecoder.decode(raw.replace("+", "%2B"), "UTF-8")
+                    } catch (e: IllegalArgumentException) {
+                        return null
+                    }
+                if (!isSafeComponent(component)) {
+                    return null
+                }
+                component
+            }
+        }
+
+        private fun isSafeComponent(component: String): Boolean =
+            component.isNotEmpty() &&
+                component != "." &&
+                component != ".." &&
+                !component.contains('/') &&
+                !component.contains('\\') &&
+                !component.contains('\u0000')
+
+        private fun isSpriteFile(name: String): Boolean = name.startsWith("sprite") && (name.endsWith(".json") || name.endsWith(".png"))
+
+        // A glyph range file name such as `0-255.pbf`.
+        private fun isGlyphRange(name: String): Boolean {
+            if (!name.endsWith(".pbf")) return false
+            val bounds = name.removeSuffix(".pbf").split("-")
+            return bounds.size == 2 && bounds.all { it.toIntOrNull() != null }
+        }
     }
 }

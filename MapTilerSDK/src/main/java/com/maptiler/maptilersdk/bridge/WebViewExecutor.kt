@@ -243,7 +243,10 @@ internal class WebViewExecutor(
                     try {
                         if (result == null || result == "null") {
                             if (isVerbose) {
-                                MTLogger.log("$command completed with unsupported return type.", MTLogType.WARNING)
+                                MTLogger.log(
+                                    "${command.javaClass.simpleName} completed with unsupported return type.",
+                                    MTLogType.WARNING,
+                                )
                             }
 
                             deferred.complete(MTBridgeReturnType.UnsupportedType)
@@ -257,7 +260,10 @@ internal class WebViewExecutor(
                         }
                     } catch (e: Exception) {
                         if (isVerbose) {
-                            MTLogger.log("Bridging error occurred for $command: ${e.message}", MTLogType.ERROR)
+                            MTLogger.log(
+                                "Bridging error occurred for ${command.javaClass.simpleName}: ${e.message}",
+                                MTLogType.ERROR,
+                            )
                         }
 
                         deferred.completeExceptionally(MTError.Unknown(e.message ?: "Unknown error"))
