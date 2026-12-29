@@ -6,6 +6,8 @@
 
 package com.maptiler.maptilersdk.offline
 
+import com.maptiler.maptilersdk.MTConfig
+
 /**
  * A local implementation of the [MTOfflinePlanner] interface.
  *
@@ -64,15 +66,16 @@ internal class MTLocalPlanner(
                 isTerrainEnabled = definition.isTerrainEnabled,
             )
 
+        val apiKey = MTConfig.apiKey
         return MTManifest(
             metadata = metadata,
             style =
                 styleMetadata.styleUrl?.let {
-                    MTMapResource(url = MTURLNormalizer.removingCredentials(it), destinationPath = "style.json")
+                    MTMapResource(url = MTURLNormalizer.removingCredentials(it, apiKey), destinationPath = "style.json")
                 },
-            tiles = plan.tileResources(),
-            glyphs = plan.glyphResources(),
-            sprites = plan.spriteResources(),
+            tiles = plan.tileResources(apiKey),
+            glyphs = plan.glyphResources(apiKey),
+            sprites = plan.spriteResources(apiKey),
         )
     }
 }

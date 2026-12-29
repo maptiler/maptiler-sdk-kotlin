@@ -77,15 +77,17 @@ internal class MTOfflineResourcePlan(
     val resourceLimit: Int
         get() = minOf(MTOfflineConfiguration.effectiveGlobalLimit, definition.maxTileCount ?: Int.MAX_VALUE)
 
-    fun tileResources(): List<MTMapResource> {
+    /**
+     * Manifests are stored on disk, so URLs are kept without the `MTConfig` key ([apiKey]); downloads add it back.
+     */
+    fun tileResources(apiKey: String): List<MTMapResource> {
         val resources = ArrayList<MTMapResource>(tileCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
         // Bounding box tiles of TMS sources have always been stored under their flipped Y coordinate,
         // route and polygon tiles under their XYZ coordinate.
         val storesFlippedY = definition.geometry is MTOfflineRegionGeometry.BoundingBox
 
         for (sourcePlan in sources) {
-            // Manifests are stored on disk, so URLs are kept without credentials; downloads add them back.
-            val template = MTURLNormalizer.removingCredentials(sourcePlan.source.tileUrlTemplate)
+            val template = MTURLNormalizer.removingCredentials(sourcePlan.source.tileUrlTemplate, apiKey)
             val ext = tileExtension(sourcePlan.source)
             val isTms = template.contains("{-y}")
 
@@ -109,8 +111,9 @@ internal class MTOfflineResourcePlan(
         return resources
     }
 
-    fun glyphResources(): List<MTMapResource> {
-        val template = metadata.glyphsTemplate?.let(MTURLNormalizer::removingCredentials) ?: return emptyList()
+    fun glyphResources(apiKey: String): List<MTMapResource> {
+        val template =
+            metadata.glyphsTemplate?.let { MTURLNormalizer.removingCredentials(it, apiKey) } ?: return emptyList()
         val ranges = definition.glyphRanges.ranges
 
         return metadata.fontStacks.flatMap { fontStack ->
@@ -125,10 +128,10 @@ internal class MTOfflineResourcePlan(
         }
     }
 
-    fun spriteResources(): List<MTMapResource> {
+    fun spriteResources(apiKey: String): List<MTMapResource> {
         val resources = mutableListOf<MTMapResource>()
         for (sprite in metadata.sprites) {
-            val spriteUrl = MTURLNormalizer.removingCredentials(sprite.url)
+            val spriteUrl = MTURLNormalizer.removingCredentials(sprite.url, apiKey)
             for (variant in listOf("", "@2x")) {
                 for (format in listOf(".json", ".png")) {
                     val filename =

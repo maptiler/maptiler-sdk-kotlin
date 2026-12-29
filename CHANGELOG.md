@@ -1,6 +1,16 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [2.8.0](https://github.com/maptiler/maptiler-sdk-kotlin/releases/tag/2.8.0)
+Released on 2026-12-29.
+### Added
+- Offline packs are stored in noBackupFilesDir, so Android Auto Backup no longer includes them.
+- SDK logs hide the API key and the key/mtsid URL values, including logs sent to custom loggers.
+- 
+### Fixed
+- Offline satellite tiles are saved with their real format and served with the correct MIME type.
+- Pausing and quickly resuming a download no longer lets the earlier run change the pack's state or progress.
+
 ## [2.7.0](https://github.com/maptiler/maptiler-sdk-kotlin/releases/tag/2.7.0)
 Released on 2026-12-01.
 ### Added

@@ -324,8 +324,8 @@ public class MTOfflinePack internal constructor(
     /**
      * Extends the pack's expiration and downloads any resources missing from the pack.
      *
-     * Tiles, glyphs and sprites already on disk are not re-downloaded, so the pack keeps its existing map data.
-     * Only resources newly required by the current style are fetched.
+     * Downloads resources newly required by the current style and resources whose server cache lifetime has
+     * passed.
      *
      * To get the latest map data, remove the pack with [remove], then create a new one with [createPack]
      * and call [download].

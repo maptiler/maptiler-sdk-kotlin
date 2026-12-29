@@ -55,15 +55,47 @@ internal data class MTStoredTileRange(
                     .listFiles { file -> file.isDirectory }
                     .orEmpty()
                     .mapNotNull { dir -> dir.name.toIntOrNull()?.let { it to dir } }
-            val (maxZoom, maxZoomDir) = zoomDirs.maxByOrNull { it.first } ?: return null
 
-            // The deepest zoom gives the tightest bounds; shallower zooms cover the same area.
+            // Bounds combine all stored zooms. Empty (204) tiles are not stored, so the deepest zoom alone can
+            // miss parts of the region that shallower zooms cover, and the map would not request them at any zoom.
+            var minZoom = Int.MAX_VALUE
+            var maxZoom = Int.MIN_VALUE
+            var west = Double.POSITIVE_INFINITY
+            var south = Double.POSITIVE_INFINITY
+            var east = Double.NEGATIVE_INFINITY
+            var north = Double.NEGATIVE_INFINITY
+            val extensionCounts = mutableMapOf<String, Int>()
+            for ((zoom, zoomDir) in zoomDirs) {
+                val tiles = scanZoom(zoomDir, extensionCounts) ?: continue
+                minZoom = minOf(minZoom, zoom)
+                maxZoom = maxOf(maxZoom, zoom)
+                west = minOf(west, tileEdgeLongitude(tiles.x.first, zoom))
+                south = minOf(south, tileEdgeLatitude(tiles.y.last + 1, zoom))
+                east = maxOf(east, tileEdgeLongitude(tiles.x.last + 1, zoom))
+                north = maxOf(north, tileEdgeLatitude(tiles.y.first, zoom))
+            }
+            if (minZoom == Int.MAX_VALUE) return null
+
+            return MTStoredTileRange(
+                minZoom = minZoom,
+                maxZoom = maxZoom,
+                bounds = listOf(west, south, east, north),
+                extension = extensionCounts.maxByOrNull { it.value }?.key,
+            )
+        }
+
+        /**
+         * The x and y range of the tiles stored for one zoom, or null if it has none.
+         */
+        private fun scanZoom(
+            zoomDir: File,
+            extensionCounts: MutableMap<String, Int>,
+        ): StoredTiles? {
             var minX = Int.MAX_VALUE
             var maxX = Int.MIN_VALUE
             var minY = Int.MAX_VALUE
             var maxY = Int.MIN_VALUE
-            val extensionCounts = mutableMapOf<String, Int>()
-            maxZoomDir.listFiles { file -> file.isDirectory }.orEmpty().forEach { xDir ->
+            zoomDir.listFiles { file -> file.isDirectory }.orEmpty().forEach { xDir ->
                 val x = xDir.name.toIntOrNull() ?: return@forEach
                 xDir.listFiles().orEmpty().forEach { tile ->
                     val y = tile.nameWithoutExtension.toIntOrNull() ?: return@forEach
@@ -75,20 +107,13 @@ internal data class MTStoredTileRange(
                 }
             }
             if (minX == Int.MAX_VALUE) return null
-
-            return MTStoredTileRange(
-                minZoom = zoomDirs.minOf { it.first },
-                maxZoom = maxZoom,
-                bounds =
-                    listOf(
-                        tileEdgeLongitude(minX, maxZoom),
-                        tileEdgeLatitude(maxY + 1, maxZoom),
-                        tileEdgeLongitude(maxX + 1, maxZoom),
-                        tileEdgeLatitude(minY, maxZoom),
-                    ),
-                extension = extensionCounts.maxByOrNull { it.value }?.key,
-            )
+            return StoredTiles(x = minX..maxX, y = minY..maxY)
         }
+
+        private data class StoredTiles(
+            val x: IntRange,
+            val y: IntRange,
+        )
 
         private fun tileEdgeLongitude(
             x: Int,

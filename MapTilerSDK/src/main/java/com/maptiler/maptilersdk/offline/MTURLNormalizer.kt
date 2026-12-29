@@ -8,6 +8,7 @@ package com.maptiler.maptilersdk.offline
 
 import android.net.Uri
 import com.maptiler.maptilersdk.MTConfig
+import java.net.URLDecoder
 
 /**
  * Normalizes MapTiler URLs for offline usage.
@@ -88,8 +89,14 @@ internal object MTURLNormalizer {
     /**
      * Removes the API key and session id from a MapTiler URL or URL template, so it can be stored on disk.
      * They are added back by [normalize] when the URL is requested. URLs of other hosts are returned unchanged.
+     *
+     * Only the [MTConfig] key ([apiKey]) is removed: a different key, e.g. one in a custom style URL, would be
+     * replaced by the [MTConfig] key on download, which may not have access to the resource.
      */
-    fun removingCredentials(url: String): String {
+    fun removingCredentials(
+        url: String,
+        apiKey: String,
+    ): String {
         if (!isMapTilerUrl(url)) {
             return url
         }
@@ -99,9 +106,23 @@ internal object MTURLNormalizer {
             return url
         }
 
-        val query = parts[1].split("&").filter { it.isNotEmpty() && !it.startsWith("key=") && !it.startsWith("mtsid=") }
+        val query =
+            parts[1].split("&").filter { item ->
+                when {
+                    item.isEmpty() || item.startsWith("mtsid=") -> false
+                    item.startsWith("key=") -> apiKey.isEmpty() || decodedValue(item.removePrefix("key=")) != apiKey
+                    else -> true
+                }
+            }
         return if (query.isEmpty()) parts[0] else "${parts[0]}?${query.joinToString("&")}"
     }
+
+    private fun decodedValue(value: String): String =
+        try {
+            URLDecoder.decode(value, "UTF-8")
+        } catch (e: IllegalArgumentException) {
+            value
+        }
 
     /**
      * Whether the URL (or URL template) points to MapTiler, so it may carry the API key.

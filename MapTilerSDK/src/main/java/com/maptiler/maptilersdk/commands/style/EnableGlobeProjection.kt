@@ -12,5 +12,6 @@ import com.maptiler.maptilersdk.bridge.MTCommand
 internal class EnableGlobeProjection : MTCommand {
     override val isPrimitiveReturnType: Boolean = false
 
-    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.setProjection('globe');"
+    // Persisted, so the JS SDK keeps the projection when the style changes.
+    override fun toJS(): String = "${MTBridge.MAP_OBJECT}.setProjection('globe', { persist: true });"
 }

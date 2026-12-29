@@ -109,11 +109,11 @@ class MTOfflineTileFormatTest {
             )
         val plan = MTOfflineResourcePlan(region, metadata)
 
-        val tile = plan.tileResources().first()
+        val tile = plan.tileResources(apiKey = "K").first()
         assertEquals("tiles/satellite/0/0/0.jpg", tile.destinationPath)
         assertEquals("https://api.maptiler.com/tiles/satellite-v2/0/0/0", tile.url)
 
-        val resources = plan.tileResources() + plan.glyphResources() + plan.spriteResources()
+        val resources = plan.tileResources("K") + plan.glyphResources("K") + plan.spriteResources("K")
         assertTrue(resources.isNotEmpty())
         assertTrue(resources.none { it.url.contains("key=") })
     }

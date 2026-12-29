@@ -40,21 +40,38 @@ class MTStoredTileRangeTest {
     }
 
     @Test
-    fun scan_ReturnsZoomRangeAndBoundsOfDeepestZoom() {
+    fun scan_ReturnsZoomRangeAndBoundsOfStoredTiles() {
         val tilesDir = tempFolder.newFolder("tiles")
-        addTile(tilesDir, "terrain", 1, 0, 0, "webp")
         addTile(tilesDir, "terrain", 2, 1, 1, "webp")
         addTile(tilesDir, "terrain", 2, 2, 2, "webp")
+        addTile(tilesDir, "terrain", 3, 2, 2, "webp")
+        addTile(tilesDir, "terrain", 3, 5, 5, "webp")
 
         val range = MTStoredTileRange.scan(tilesDir)["terrain"]!!
 
-        assertEquals(1, range.minZoom)
-        assertEquals(2, range.maxZoom)
+        assertEquals(2, range.minZoom)
+        assertEquals(3, range.maxZoom)
         // Tiles x 1...2 and y 1...2 at zoom 2 span longitudes -90...90 and the latitudes between them.
         assertEquals(-90.0, range.bounds[0], 1e-9)
         assertEquals(-66.51326044311186, range.bounds[1], 1e-9)
         assertEquals(90.0, range.bounds[2], 1e-9)
         assertEquals(66.51326044311186, range.bounds[3], 1e-9)
+    }
+
+    @Test
+    fun scan_BoundsIncludeAreasOnlyShallowerZoomsStore() {
+        val tilesDir = tempFolder.newFolder("tiles")
+        // The deepest zoom stores only part of the area, e.g. because the rest returned empty (204) tiles.
+        addTile(tilesDir, "contours", 1, 0, 0, "pbf")
+        addTile(tilesDir, "contours", 2, 1, 1, "pbf")
+
+        val range = MTStoredTileRange.scan(tilesDir)["contours"]!!
+
+        // Tile 0/0 at zoom 1 spans longitudes -180...0 and latitudes 0...85.05.
+        assertEquals(-180.0, range.bounds[0], 1e-9)
+        assertEquals(0.0, range.bounds[1], 1e-9)
+        assertEquals(0.0, range.bounds[2], 1e-9)
+        assertEquals(85.0511287798066, range.bounds[3], 1e-9)
     }
 
     @Test

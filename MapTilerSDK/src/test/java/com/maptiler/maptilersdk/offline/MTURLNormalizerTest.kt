@@ -35,14 +35,29 @@ class MTURLNormalizerTest {
     fun removingCredentials() {
         assertEquals(
             "https://api.maptiler.com/tiles/v3/{z}/{x}/{y}?foo=bar",
-            MTURLNormalizer.removingCredentials("https://api.maptiler.com/tiles/v3/{z}/{x}/{y}?key=K&mtsid=S&foo=bar"),
+            MTURLNormalizer.removingCredentials("https://api.maptiler.com/tiles/v3/{z}/{x}/{y}?key=K&mtsid=S&foo=bar", "K"),
         )
         assertEquals(
             "https://api.maptiler.eu/fonts/{fontstack}/{range}.pbf",
-            MTURLNormalizer.removingCredentials("https://api.maptiler.eu/fonts/{fontstack}/{range}.pbf?key=K"),
+            MTURLNormalizer.removingCredentials("https://api.maptiler.eu/fonts/{fontstack}/{range}.pbf?key=K", "K"),
         )
         // Other providers keep their own credentials, since they are not added back on download.
         val other = "https://tiles.example.com/{z}/{x}/{y}.png?key=THEIR_KEY"
-        assertEquals(other, MTURLNormalizer.removingCredentials(other))
+        assertEquals(other, MTURLNormalizer.removingCredentials(other, "THEIR_KEY"))
+    }
+
+    @Test
+    fun removingCredentialsKeepsOtherKeys() {
+        // A key other than the MTConfig one (e.g. from a custom style URL) is kept, so downloads use it.
+        assertEquals(
+            "https://api.maptiler.com/maps/custom/style.json?key=STYLE_KEY",
+            MTURLNormalizer.removingCredentials(
+                "https://api.maptiler.com/maps/custom/style.json?key=STYLE_KEY&mtsid=S",
+                "CONFIG_KEY",
+            ),
+        )
+        // Without an MTConfig key there is nothing to add back, so the URL keeps its key.
+        val url = "https://api.maptiler.com/tiles/v3/{z}/{x}/{y}?key=K"
+        assertEquals(url, MTURLNormalizer.removingCredentials(url, ""))
     }
 }
